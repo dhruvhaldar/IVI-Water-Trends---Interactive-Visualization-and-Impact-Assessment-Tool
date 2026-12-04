@@ -62,7 +62,7 @@ def render_terrain():
         retained=len(view_mesh['triangles'])
         st.caption(f"Retained {retained:,} of {len(mesh['triangles']):,} terrain triangles ({retained/len(mesh['triangles'])*100:.1f}%). This is a triangle-count fraction, not a measured water or flood area.")
     # Keep the source color range while thresholding, so colors remain comparable.
-    displayed=terrain.figure(view_mesh,scale,palette,color_range if color_range is not None else ((minimum,maximum) if minimum<maximum else None),shading) if len(view_mesh['triangles']) else None
+    displayed=terrain.figure(view_mesh,scale,palette,color_range if color_range is not None else ((minimum,maximum) if minimum<maximum else None),shading,dark=st.context.theme.type=='dark') if len(view_mesh['triangles']) else None
     # Older supported Streamlit versions do not expose the alt keyword.
     accessible={'alt':f'{block.title()} watershed terrain colored by source elevation, from {minimum:.1f} to {maximum:.1f} metres. '+(f"Elevation threshold retains {len(view_mesh['triangles'])} of {len(mesh['triangles'])} source triangles." if 'threshold' in view_mesh else 'The full source terrain is shown.')} if 'alt' in inspect.signature(st.plotly_chart).parameters else {}
     if displayed is not None:

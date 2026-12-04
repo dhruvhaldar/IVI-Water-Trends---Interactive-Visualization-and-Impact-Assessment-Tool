@@ -1,9 +1,23 @@
 [theme]
+font = "sans serif"
+baseRadius = "0.65rem"
+
+[theme.light]
 primaryColor = "#087f8c"
 backgroundColor = "#f5f8fa"
 secondaryBackgroundColor = "#e9f1f4"
 textColor = "#173340"
-font = "sans serif"
+borderColor = "#bcced6"
+linkColor = "#086b78"
+
+[theme.dark]
+primaryColor = "#16818f"
+backgroundColor = "#111a22"
+secondaryBackgroundColor = "#1d2b36"
+textColor = "#e6edf3"
+borderColor = "#536674"
+linkColor = "#78d5df"
+chartCategoricalColors = ["#78d5df", "#e9b56b", "#a6b8ff", "#9ed8a4", "#f19db7", "#c5afe6"]
 
 [server]
 address = "127.0.0.1"

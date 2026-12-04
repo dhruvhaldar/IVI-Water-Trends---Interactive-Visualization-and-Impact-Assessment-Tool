@@ -30,6 +30,15 @@ cd IVI-Water-Trends---Interactive-Visualization-and-Impact-Assessment-Tool
 ./run-dashboard.sh
 ```
 
+### Night mode
+
+Open the app’s top-right menu, choose **Dark** (or **Settings → Appearance → Dark** on older versions).
+Choose **Light** to switch back. Both appearances include matching page, sidebar,
+widget and table colors. Plots use a palette readable on both backgrounds;
+heatmaps use Cividis. Night-mode terrain uses lighter blue/yellow/red shades,
+with original elevation values and color limits preserved. After changing
+appearance, a widget interaction or page refresh updates the terrain scene styling.
+
 ### Optional VTK and static chart exports
 
 ```bash

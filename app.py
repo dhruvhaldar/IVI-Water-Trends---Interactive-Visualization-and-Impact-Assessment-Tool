@@ -11,6 +11,7 @@ matplotlib.use("Agg")
 import pandas as pd
 import plotly.express as px
 import streamlit as st
+from chart_appearance import plotly_chart
 
 import dashboard_backend as backend
 import core_stack_reports as core_reports
@@ -25,20 +26,8 @@ from ivi_water.visualizer import SEASON_COLORS, SEASON_ORDER
 
 ROOT = Path(__file__).resolve().parent
 st.set_page_config(page_title="IVI · Water Trends", layout="wide")
-st.markdown("""<style>
-.block-container {max-width:1400px; padding-top:2.2rem;}
-h1,h2,h3 {letter-spacing:-.035em;}
-[data-testid="stMetric"] {background:white; border:1px solid #dce7ec; border-radius:16px; padding:20px;}
-[data-testid="stMetricLabel"] {color:#526d7a;}
-[data-testid="stMetricValue"] {color:#087f8c;}
-.page-header {background:transparent;color:#173340;padding:0 0 14px;border-bottom:1px solid #dce7ec;margin-bottom:18px;}
-.page-header h1 {color:#264957;margin:0;font-size:1.35rem;font-weight:600;}
-.page-header p {color:#526d7a;margin:4px 0 0;font-size:.9rem;max-width:850px;}
-
-[data-baseweb="tab-list"] {gap:16px;}
-</style>""", unsafe_allow_html=True)
-st.markdown('''<header class="page-header"><h1>Surface water analysis</h1>
-<p>Seasonal observations, watershed hydrology and intervention comparisons.</p></header>''', unsafe_allow_html=True)
+st.title("Surface water analysis")
+st.caption("Seasonal observations, watershed hydrology and intervention comparisons.")
 
 
 def documentation():
@@ -118,6 +107,7 @@ def validate_water(df):
 with st.sidebar:
     st.title("IVI Water Trends")
     st.caption("Surface water and watershed assessment")
+    st.caption("Night mode: open the top-right menu → Dark (or Settings → Appearance on older versions).")
     source = st.radio("Data source", ["Sample data", "CoRE Stack reports", "Upload CSV", "Fetched API data"])
     explain("Data source", source)
     water_upload = nrm_upload = None
@@ -259,9 +249,9 @@ view_signature = int(pd.util.hash_pandas_object(filtered, index=True).sum())
 
 
 def chart(fig, key):
-    fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_color="#173340", margin=dict(l=20,r=20,t=55,b=25))
+    fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", margin=dict(l=20,r=20,t=55,b=25))
     fig.update_xaxes(tickformat="d", dtick=1)
-    st.plotly_chart(fig, width="stretch", key=key)
+    plotly_chart(fig, width="stretch", key=key)
     figures[key] = fig
 
 
@@ -376,7 +366,7 @@ with studio:
                 st.download_button("3D scene HTML", content, "illustrative-3d.html", "text/html")
             else:
                 fig = backend.library_chart(filtered.copy(), kind, impact_col)
-                st.plotly_chart(fig, width="stretch")
+                plotly_chart(fig, width="stretch")
                 st.session_state.studio_figure = fig
                 st.session_state.studio_signature = view_signature
                 st.download_button("Studio chart HTML", fig.to_html(include_plotlyjs=True).encode(), "studio-chart.html", "text/html")

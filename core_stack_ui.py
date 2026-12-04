@@ -9,6 +9,7 @@ import pandas as pd
 import plotly.express as px
 import pydeck as pdk
 import streamlit as st
+from chart_appearance import plotly_chart
 
 import core_stack_reports as reports
 from core_stack_analysis import render_findings
@@ -62,7 +63,7 @@ def render_reports():
         st.info('The source chart labels are Kharif, Kharif-Rabi and Kharif-Rabi-Zaid. They describe overlapping water-persistence classes; do not add them together. Year labels are preserved as published.')
         fig = px.line(frame,x='source_year_label',y='water_area_ha',color='source_class',markers=True,
                       labels={'source_year_label':'Source year label','water_area_ha':'Water area (ha)','source_class':'Source class'})
-        st.plotly_chart(fig,width='stretch')
+        plotly_chart(fig,width='stretch')
         st.caption('Select CoRE Stack reports in the sidebar to use the same 54 observations in the main analysis. The original class and source URL remain in downloads.')
     elif group == 'Watershed boundary':
         feature = report['boundary']
@@ -89,15 +90,15 @@ def render_reports():
         frame = reports.table(report, group)
         if group == 'Annual hydrology':
             measures = st.multiselect('Hydrology metrics',frame.columns[1:].tolist(),default=frame.columns[1:].tolist())
-            st.plotly_chart(px.line(frame,x='period',y=measures,markers=True,labels={'period':'Source period','value':'Depth (mm)','variable':'Metric'}),width='stretch')
+            plotly_chart(px.line(frame,x='period',y=measures,markers=True,labels={'period':'Source period','value':'Depth (mm)','variable':'Metric'}),width='stretch')
             st.caption('Modelled balance = precipitation − evapotranspiration − runoff. Lateral inflows and subsurface exchange are not included. Missing 2025–2026 observations are not replaced with zero.')
         elif group == 'Fortnightly hydrology':
-            st.plotly_chart(px.line(frame,x='date',y=frame.columns[1:].tolist(),labels={'date':'Fortnight label','value':'Depth (mm)','variable':'Metric'}),width='stretch')
+            plotly_chart(px.line(frame,x='date',y=frame.columns[1:].tolist(),labels={'date':'Fortnight label','value':'Depth (mm)','variable':'Metric'}),width='stretch')
         elif group == 'Cropping':
-            st.plotly_chart(px.bar(frame,x='source_year_label',y=frame.columns[1:].tolist(),labels={'source_year_label':'Source year label','value':'Reported area (%)','variable':'Cropping class'}),width='stretch')
+            plotly_chart(px.bar(frame,x='source_year_label',y=frame.columns[1:].tolist(),labels={'source_year_label':'Source year label','value':'Reported area (%)','variable':'Cropping class'}),width='stretch')
             st.caption('Percentages are the report’s single/double/triple/uncropped series. They are not crop yield in tonnes per hectare.')
         elif group == 'Drought':
-            st.plotly_chart(px.bar(frame,x='source_year_label',y=frame.columns[1:].tolist(),barmode='group',labels={'source_year_label':'Source year label','value':'Weeks','variable':'Indicator'}),width='stretch')
+            plotly_chart(px.bar(frame,x='source_year_label',y=frame.columns[1:].tolist(),barmode='group',labels={'source_year_label':'Source year label','value':'Weeks','variable':'Indicator'}),width='stretch')
             st.caption('Drought and dry-spell weeks are retained as published. The report’s 2025 zero-rainfall narrative is not evidence of an observed zero: the annual hydrology layer has no 2025–2026 record.')
         elif group == 'Village works':
             st.caption('Village-level work-category counts have no construction dates or farm-pond identifiers. They cannot be converted into pond_presence or an intervention before/after assessment. Villages can intersect multiple watersheds; do not sum populations or counts across reports as unique totals.')

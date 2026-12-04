@@ -160,3 +160,13 @@ No-match selections show a message and disable mesh export. Reversed bounds are
 rejected. Disable the threshold to restore the complete terrain. Report summary
 metrics continue to describe the full source DEM, while the UI separately reports
 retained triangle counts and the selected vertex elevation span.
+
+### Night-mode appearance
+
+The native appearance menu supports Light and Dark. Dark terrain uses a slate
+background, light axis labels and a brighter low-elevation end of the default
+blue-yellow-red palette. Other selected palettes remain available. Appearance
+changes affect presentation only; elevation values, scalar limits, threshold
+selection and physical VTP coordinates remain unchanged. HTML preserves the
+current scene styling. A rerun or page refresh updates Python-generated scene
+styling after an appearance change.

@@ -89,6 +89,7 @@ def findings(analysis):
 def render_findings(reports):
     import plotly.express as px
     import streamlit as st
+    from chart_appearance import plotly_chart
     from ivi_water.export_utils import sanitize_dataframe
 
     st.markdown('#### Comparative analysis')
@@ -118,7 +119,7 @@ def render_findings(reports):
                      labels={'watershed':'Watershed','latest_long_persistence_share_pct':'Watershed area (%)'})
         fig.update_yaxes(rangemode='tozero')
         fig.update_layout(showlegend=False)
-        st.plotly_chart(fig,width='stretch')
+        plotly_chart(fig,width='stretch')
         st.caption(f"Reported year {result['year_labels'][-1]}. Uses each report’s basin area as the denominator.")
     with c2:
         st.markdown('**Change in mean persistent water area**')
@@ -126,15 +127,15 @@ def render_findings(reports):
                      labels={'watershed':'Watershed','recent_change_pct':'Recent mean vs baseline mean (%)'})
         fig.add_hline(y=0,line_color='#536571')
         fig.update_layout(showlegend=False)
-        st.plotly_chart(fig,width='stretch')
+        plotly_chart(fig,width='stretch')
         st.caption(f"Baseline: {baseline_range}; recent: {recent_range}. Windows do not overlap.")
     st.markdown('**Year-to-year changes relative to each watershed’s baseline**')
-    st.plotly_chart(px.line(result['normalized'],x='source_year_label',y='relative_to_baseline_pct',color='watershed',markers=True,color_discrete_map=colors,
+    plotly_chart(px.line(result['normalized'],x='source_year_label',y='relative_to_baseline_pct',color='watershed',markers=True,color_discrete_map=colors,
                           labels={'source_year_label':'Reported year','relative_to_baseline_pct':'Baseline mean = 100','watershed':'Watershed'}).add_hline(y=100,line_dash='dash'),width='stretch')
     st.caption('A value of 100 equals that watershed’s baseline mean; 90 means 10% below it. This makes relative changes comparable despite different watershed sizes. Individual years can move in the opposite direction from a multi-year average. A zero baseline produces no percentage or index, rather than infinity.')
     st.markdown('**Modelled water balance on matching hydrology periods**')
     h = result['hydrology']
-    st.plotly_chart(px.line(h,x='period',y='modelled_water_balance_mm',color='watershed',markers=True,color_discrete_map=colors,
+    plotly_chart(px.line(h,x='period',y='modelled_water_balance_mm',color='watershed',markers=True,color_discrete_map=colors,
                           labels={'period':'Explicit hydrology period','modelled_water_balance_mm':'Modelled vertical balance (mm)','watershed':'Watershed'}).add_hline(y=0,line_color='#536571'),width='stretch')
     st.caption(f"Hydrology uses its separate shared period series ({result['hydrology_periods'][0]} to {result['hydrology_periods'][-1]}); it is not filtered or joined using the water chart’s single-year labels, whose start/end-year convention is unconfirmed.")
     st.markdown('**What to investigate next**')

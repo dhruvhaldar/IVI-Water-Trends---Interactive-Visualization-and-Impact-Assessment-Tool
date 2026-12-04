@@ -154,7 +154,7 @@ def threshold_mesh(mesh, lower, upper, rule='All vertices', invert=False):
     return result
 
 
-def figure(mesh, exaggeration=1.0, palette='Blue–yellow–red', color_range=None, shading='Relief shading'):
+def figure(mesh, exaggeration=1.0, palette='Blue–yellow–red', color_range=None, shading='Relief shading', dark=False):
     if not 1<=exaggeration<=5:
         raise ValueError('Vertical scale must be between 1 and 5.')
     if palette not in PALETTES:
@@ -174,14 +174,15 @@ def figure(mesh, exaggeration=1.0, palette='Blue–yellow–red', color_range=No
     z0 = mesh.get('elevation_origin_m',float(points[:,2].min()))
     fig=go.Figure(go.Mesh3d(x=points[:,0],y=points[:,1],z=z0+(points[:,2]-z0)*exaggeration,
             i=faces[:,0],j=faces[:,1],k=faces[:,2],intensity=points[:,2],customdata=points[:,2],
-            colorscale=PALETTES[palette],cmin=lower,cmax=upper,cauto=False,
+            colorscale=([[0,'#456cdb'],[.25,'#69b5db'],[.5,'#fff0b0'],[.75,'#f5ab60'],[1,'#db5b50']] if dark and palette=='Blue–yellow–red' else PALETTES[palette]),cmin=lower,cmax=upper,cauto=False,
             colorbar=dict(title='Elevation (m)',tickformat=',.0f'),flatshading=False,
             hovertemplate='East: %{x:,.0f} m<br>North: %{y:,.0f} m<br>Source elevation: %{customdata:,.1f} m<extra></extra>',
             lighting=lighting,lightposition=dict(x=-10000,y=10000,z=20000),name='Source DEM'))
     fig.update_layout(height=580,margin=dict(l=0,r=0,t=25,b=0),scene=dict(aspectmode='data',
         xaxis_title='Local east (m)',yaxis_title='Local north (m)',
         zaxis_title='Elevation (m)' if exaggeration==1 else f'Display elevation ({exaggeration:g}× vertical)',
-        camera=dict(eye=dict(x=1.5,y=-1.6,z=1.2))),uirevision='terrain-camera')
+        camera=dict(eye=dict(x=1.5,y=-1.6,z=1.2)),bgcolor='#1d2b36' if dark else '#f5f8fa'),
+        template='plotly_dark' if dark else 'plotly_white',paper_bgcolor='rgba(0,0,0,0)',uirevision='terrain-camera')
     return fig
 
 
