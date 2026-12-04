@@ -39,10 +39,39 @@ def render_terrain():
         if color_range[0]==color_range[1]:
             st.info('Choose two different elevation limits.')
             color_range=None
-    displayed=terrain.figure(mesh,scale,palette,color_range,shading)
+    view_mesh=mesh
+    if st.toggle('Enable elevation threshold',key='terrain_threshold_enabled'):
+        st.caption('Filters complete terrain triangles using original elevation_m values, before vertical exaggeration. This changes the displayed and exported mesh; elevation color limits only change the colors.')
+        method=st.selectbox('Elevation threshold method',['Between','At or below','At or above'],key='terrain_threshold_method')
+        descriptions={'Between':'Keep elevations between the lower and upper limits, including both endpoints.',
+                      'At or below':'Keep elevations less than or equal to the upper limit.',
+                      'At or above':'Keep elevations greater than or equal to the lower limit.'}
+        st.caption(descriptions[method])
+        lower=st.number_input('Lower elevation threshold (m)',min_value=minimum,max_value=maximum,value=minimum,format='%.3f',key=f'{block}_threshold_lower') if method!='At or below' else minimum
+        upper=st.number_input('Upper elevation threshold (m)',min_value=minimum,max_value=maximum,value=maximum,format='%.3f',key=f'{block}_threshold_upper') if method!='At or above' else maximum
+        rule=st.selectbox('Threshold triangle selection',list(terrain.THRESHOLD_RULES),key='terrain_threshold_rule')
+        if rule is None:
+            return
+        st.caption(terrain.THRESHOLD_RULES[rule])
+        invert=st.toggle('Invert elevation threshold',key='terrain_threshold_invert')
+        st.caption('Invert retains the triangles rejected by this rule and removes those it would keep. Cells are selected whole; the surface is not cut at an interpolated contour.')
+        if lower>upper:
+            st.info('The lower threshold must not exceed the upper threshold. Correct the limits to view or export the selection.')
+            return
+        view_mesh=terrain.threshold_mesh(mesh,lower,upper,rule,invert)
+        retained=len(view_mesh['triangles'])
+        st.caption(f"Retained {retained:,} of {len(mesh['triangles']):,} terrain triangles ({retained/len(mesh['triangles'])*100:.1f}%). This is a triangle-count fraction, not a measured water or flood area.")
+    # Keep the source color range while thresholding, so colors remain comparable.
+    displayed=terrain.figure(view_mesh,scale,palette,color_range if color_range is not None else ((minimum,maximum) if minimum<maximum else None),shading) if len(view_mesh['triangles']) else None
     # Older supported Streamlit versions do not expose the alt keyword.
-    accessible={'alt':f'{block.title()} watershed terrain colored by source elevation, from {minimum:.1f} to {maximum:.1f} metres. Colors and lighting affect display only.'} if 'alt' in inspect.signature(st.plotly_chart).parameters else {}
-    st.plotly_chart(displayed,width='stretch',key='real-terrain',**accessible)
+    accessible={'alt':f'{block.title()} watershed terrain colored by source elevation, from {minimum:.1f} to {maximum:.1f} metres. '+(f"Elevation threshold retains {len(view_mesh['triangles'])} of {len(mesh['triangles'])} source triangles." if 'threshold' in view_mesh else 'The full source terrain is shown.')} if 'alt' in inspect.signature(st.plotly_chart).parameters else {}
+    if displayed is not None:
+        displayed.update_layout(meta={'watershed_id':collection[block]['location']['uid'],'threshold':view_mesh.get('threshold'),'vertical_exaggeration':scale})
+        st.plotly_chart(displayed,width='stretch',key='real-terrain',**accessible)
+    else:
+        st.info('No complete terrain triangles match this threshold. Widen the limits, change the triangle-selection rule, invert the threshold, or disable thresholding.')
+    if 'threshold' in view_mesh and len(view_mesh['points']):
+        st.caption(f"Selected vertices span {view_mesh['points'][:,2].min():,.3f}–{view_mesh['points'][:,2].max():,.3f} m; whole-cell rules can retain boundary vertices outside the limits. Summary metrics below describe the full source terrain.")
     a,b,c=st.columns(3)
     a.metric('Sampled minimum elevation',f'{minimum:,.1f} m')
     b.metric('Sampled maximum elevation',f'{maximum:,.1f} m')
@@ -50,12 +79,15 @@ def render_terrain():
     spacing=metadata['mesh_spacing_m']
     st.caption(f"Mesh spacing is approximately {spacing[0]:.0f} m east-west × {spacing[1]:.0f} m north-south on the requested grid. Pixel-center clipping approximates the boundary and removes incomplete or nodata cells; a denser request would not create new source detail.")
     st.write('This phase includes terrain only. Surface-water areas in the reports do not specify waterbody locations, depths or water levels, so no water surfaces, flood extents or simulated flows are placed on the mesh.')
-    st.download_button('Download interactive terrain HTML',displayed.to_html(include_plotlyjs=True).encode(),f'{block}-terrain.html','text/html')
+    if displayed is not None:
+        st.download_button('Download interactive terrain HTML',displayed.to_html(include_plotlyjs=True).encode(),f'{block}-terrain.html','text/html')
     st.download_button('Download DEM subset (GeoTIFF)',payload,f'{block}-dem.tif','image/tiff')
-    st.download_button('Download terrain source metadata',json.dumps(metadata,indent=2),f'{block}-terrain-source.json','application/json')
-    if st.button('Prepare VTK terrain mesh'):
+    export_metadata={**metadata, 'threshold':view_mesh.get('threshold'), 'display':{'palette':palette,'lighting':shading,'vertical_exaggeration':scale,'color_range_m':color_range or [minimum,maximum]}}
+    st.caption('The GeoTIFF download remains the original DEM subset. HTML and VTP downloads use the thresholded selection; VTP coordinates and elevations remain physical and unexaggerated.')
+    st.download_button('Download terrain source metadata',json.dumps(export_metadata,indent=2),f'{block}-terrain-source.json','application/json')
+    if st.button('Prepare VTK terrain mesh',disabled=displayed is None):
         try:
-            st.download_button('Download physical terrain VTP',terrain.vtk_bytes(mesh),f'{block}-terrain.vtp','application/xml')
+            st.download_button('Download physical terrain VTP',terrain.vtk_bytes(view_mesh),f'{block}-terrain.vtp','application/xml')
         except ValueError as exc:
             st.info(str(exc))
     with st.expander('Phase 0: source checks and interpretation'):

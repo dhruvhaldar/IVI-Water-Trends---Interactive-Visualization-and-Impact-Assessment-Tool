@@ -114,6 +114,46 @@ def load_terrain(block, report):
     return read_mesh(payload,report['boundary']['geometry']),payload,meta
 
 
+THRESHOLD_RULES = {
+    'All vertices':'Keep a triangle only when all three source elevations satisfy the selected limits. This matches point-data thresholding with All Scalars enabled.',
+    'Any vertex':'Keep a triangle when at least one vertex satisfies the limits. Retained triangles can include vertices outside the limits.',
+    'Elevation interval intersects':'Keep a triangle when its minimum-to-maximum elevation interval intersects the limits, even when none of its vertices falls inside the interval.',
+}
+
+
+def threshold_mesh(mesh, lower, upper, rule='All vertices', invert=False):
+    """Inclusive elevation threshold on whole triangle cells, before exaggeration.
+
+    Invert complements the retained-cell decision. Cells are never sliced and
+    no boundary vertices or interpolated elevation values are introduced.
+    """
+    if not np.isfinite([lower,upper]).all() or lower>upper:
+        raise ValueError('Threshold limits must be finite, with lower no greater than upper.')
+    if rule not in THRESHOLD_RULES:
+        raise ValueError('Choose a supported triangle-selection rule.')
+    points,faces=mesh['points'],mesh['triangles']
+    heights=points[faces,2]
+    inside=(heights>=lower)&(heights<=upper)
+    if rule=='All vertices':
+        keep=inside.all(axis=1)
+    elif rule=='Any vertex':
+        keep=inside.any(axis=1)
+    else:
+        keep=(heights.min(axis=1)<=upper)&(heights.max(axis=1)>=lower)
+    if invert:
+        keep=~keep
+    selected=faces[keep]
+    used=np.unique(selected)
+    remap=np.full(len(points),-1,dtype=int)
+    remap[used]=np.arange(len(used))
+    result=dict(mesh)
+    result.update(points=points[used].copy(),triangles=remap[selected],
+        elevation_origin_m=mesh.get('elevation_origin_m',float(points[:,2].min()) if len(points) else 0),
+        threshold={'lower_m':float(lower),'upper_m':float(upper),'rule':rule,'invert':bool(invert),
+                   'source_triangles':len(faces),'retained_triangles':len(selected)})
+    return result
+
+
 def figure(mesh, exaggeration=1.0, palette='Blue–yellow–red', color_range=None, shading='Relief shading'):
     if not 1<=exaggeration<=5:
         raise ValueError('Vertical scale must be between 1 and 5.')
@@ -131,7 +171,7 @@ def figure(mesh, exaggeration=1.0, palette='Blue–yellow–red', color_range=No
     if lower==upper:
         lower,upper=lower-0.5,upper+0.5
     lighting = dict(ambient=.45,diffuse=.8,specular=.05,roughness=.9) if shading=='Relief shading' else dict(ambient=1,diffuse=0,specular=0)
-    z0 = float(points[:,2].min())
+    z0 = mesh.get('elevation_origin_m',float(points[:,2].min()))
     fig=go.Figure(go.Mesh3d(x=points[:,0],y=points[:,1],z=z0+(points[:,2]-z0)*exaggeration,
             i=faces[:,0],j=faces[:,1],k=faces[:,2],intensity=points[:,2],customdata=points[:,2],
             colorscale=PALETTES[palette],cmin=lower,cmax=upper,cauto=False,
@@ -157,6 +197,8 @@ def vtk_bytes(mesh):
     surface.point_data['elevation_m']=mesh['points'][:,2]
     surface.field_data['origin_utm_m']=np.array(mesh['origin_utm_m'])
     surface.field_data['horizontal_crs']=np.array([mesh['horizontal_crs']])
+    if 'threshold' in mesh:
+        surface.field_data['threshold_json']=np.array([json.dumps(mesh['threshold'])])
     with TemporaryDirectory() as tmp:
         path=Path(tmp)/'terrain.vtp';surface.save(path)
         return path.read_bytes()

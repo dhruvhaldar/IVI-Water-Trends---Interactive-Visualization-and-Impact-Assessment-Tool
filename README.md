@@ -1,5 +1,10 @@
 # IVI Water Trends
 
+The original project title is **Interactive Visualization and Impact Assessment
+Tool**. "IVI" appears to be the project's shorthand for *Interactive Visualization
+and Impact*; the initial README and package metadata provide that expanded title
+but do not document a separate formal acronym definition.
+
 A local Streamlit frontend and Python analysis library for seasonal surface-water
 observations, CoRE Stack watershed reports, and descriptive NRM intervention
 comparisons. The app includes Khed and Mawal report data, comparative findings,
@@ -107,6 +112,65 @@ have their own controls. Dropdown explanations change with the selected option.
 | Live API | A session-specific authenticated client for spatial units, observations, remote summaries, elevation and cache controls. |
 | Documentation | Data formats, formulas, interpretation, library functions and the public-method feature map. |
 
+### End-to-end workflow
+
+The four sidebar sources feed the same water-analysis workflow. The report and
+terrain tabs have separate controls and remain available regardless of the
+selected sidebar source.
+
+```mermaid
+flowchart TD
+    Start([Start: run-dashboard.sh and open localhost:8501]) --> Source{Choose sidebar data source}
+
+    Source --> Sample["Sample data<br/>Inputs: bundled water and NRM CSVs"]
+    Source --> Core["CoRE Stack reports<br/>Inputs: saved Khed and Mawal reports<br/>Optional public refresh: state, district, block, UID"]
+    Source --> Upload["Upload CSV<br/>Inputs: water observations CSV<br/>Optional NRM intervention CSV"]
+    Source --> API["Fetched API data<br/>Live API inputs: base URL, API key,<br/>location IDs, start and end years"]
+    API --> Fetch["Connect and run Fetch observations<br/>Keep returned observations in this session<br/>Select Fetched API data in sidebar"]
+    Core --> Adapt["Extract native water-area classes<br/>Map to library seasons; retain source labels"]
+    Sample --> Validate
+    Upload --> Validate
+    Fetch --> Validate
+    Adapt --> Validate
+    Validate{"Validate required columns, values,<br/>seasons and unique observation keys"}
+    Validate -->|Invalid or missing input| Fix["Show explanation<br/>Correct CSV or fetch observations"]
+    Fix --> Source
+    Validate -->|Valid| Filters["Inputs: locations, seasons, year range<br/>Apply filters to water observations"]
+    Filters --> Compute["Choose calculation and chart parameters<br/>Calculate trends and seasonal statistics<br/>Match optional NRM by location and year"]
+    Compute --> Results["Outputs: metrics, tables and charts<br/>Intervention comparisons require pond data<br/>Trend slopes require multiple years"]
+    Results --> Downloads["Outputs: filtered data, statistical PDF,<br/>chart HTML and other supported exports"]
+
+    Start --> Reports["CoRE Stack reports tab - independent controls<br/>Inputs: watershed, report section, comparison years"]
+    Core -.-> Reports
+    Reports --> ReportProcess["Read report tables and boundaries<br/>Normalize water extent by watershed area<br/>Compare early and recent windows<br/>Align labelled hydrology periods"]
+    ReportProcess --> ReportOut["Outputs: plain-language findings,<br/>comparison charts, calculation tables,<br/>report data and source downloads"]
+
+    Start --> Terrain["3D terrain tab - independent controls<br/>Inputs: Khed or Mawal saved DEM and boundary,<br/>vertical scale, palette, lighting, color limits,<br/>optional elevation thresholds and cell rule"]
+    Terrain --> TerrainProcess["Mask DEM to watershed and remove nodata<br/>Project coordinates to metres; build triangles<br/>Optionally filter cells by source elevation<br/>Apply display colors and vertical scale"]
+    TerrainProcess --> TerrainOut["Outputs: interactive 3D terrain, HTML scene,<br/>original GeoTIFF, metadata,<br/>optional physical VTP mesh"]
+
+    Downloads --> End([Inspect findings and export results])
+    ReportOut --> End
+    TerrainOut --> End
+```
+
+**CSV parameters:** water data require `location_id`, `year`, `season` and
+`water_area_ha`; optional NRM data require `location_id`, `year` and
+`pond_presence`. Validation rules and examples are below. The sample path includes
+NRM data; the published report path does not supply pond-presence observations.
+The authenticated API path requires a compatible service and valid credentials;
+it is separate from the public report refresh. Other Live API operations display
+spatial units, remote summaries, elevation or cache information directly in that
+tab rather than becoming water observations.
+
+**Terrain parameters:** threshold limits use original elevations in metres.
+Between/above/below methods, triangle-selection rules and inversion control which
+cells remain. Color limits change colors; vertical scale changes display relief.
+HTML follows the displayed scene, VTP preserves physical coordinates and source
+elevations, and the GeoTIFF remains the original bounded DEM. Elevation filtering
+does not calculate flooding. Report classes overlap and must not be added together
+as unique water area.
+
 ### Comparative findings
 
 In **CoRE Stack reports**, select **Comparative findings** to compare the two
@@ -132,6 +196,13 @@ Select **3D terrain** to rotate and zoom the real DEM, inspect elevation colors
 and hover values, and adjust vertical exaggeration. The default **1x** preserves
 physical proportions. Display exaggeration does not alter source elevations or
 physical VTK mesh exports.
+
+Optional **elevation thresholding** filters whole terrain triangles by original
+height: between limits, at/below an upper limit, or at/above a lower limit. Choose
+all vertices, any vertex, or elevation-interval intersection, and optionally invert
+the selection. Thresholding changes the displayed/exported mesh; color-range limits
+only recolor it. Empty selections are explained, and the original GeoTIFF remains
+available. Thresholding by elevation is not an inundation or flood simulation.
 
 Available downloads are an interactive HTML scene, the bounded DEM GeoTIFF,
 source metadata and an optional VTK `.vtp` terrain mesh. Source checks, projection,

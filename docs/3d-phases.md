@@ -124,3 +124,39 @@ contrast within a smaller physical range. Values outside the limits saturate at
 the end colors; hover values and the mesh remain unchanged. The full source range
 is the default. The HTML download uses the displayed palette, limits, lighting
 and vertical scale. VTK export retains physical geometry and original elevation.
+
+### Elevation thresholding
+
+Thresholding selects complete triangles from the existing Phase 1 mesh using
+original vertex elevations in metres, before display exaggeration. It does not
+slice triangles at the threshold surface, add new vertices, or model flooding.
+The between range is inclusive. At/below and at/above modes use the full source
+minimum or maximum for the other bound.
+
+Triangle-selection rules follow point-scalar, whole-cell threshold semantics:
+
+- **All vertices:** all three vertices satisfy the limits (the screenshot's
+  All Scalars setting).
+- **Any vertex:** at least one vertex satisfies the limits; other vertices in
+  the retained triangle can lie outside them.
+- **Elevation interval intersects:** the triangle's minimum-to-maximum scalar
+  interval intersects the requested interval, even without an in-range vertex.
+- **Invert:** complement the final triangle-selection decision.
+
+The NumPy implementation is checked against
+[PyVista/VTK threshold behavior](https://docs.pyvista.org/api/core/_autosummary/pyvista.datasetfilters.threshold)
+in tests. The normal frontend does not need PyVista installed to filter or view
+terrain; optional physical VTP export still uses PyVista.
+
+Unused vertices are removed and connectivity is remapped. Elevations, local UTM
+origin, horizontal CRS and the source datum for vertical exaggeration are retained.
+The source elevation color range remains fixed unless the user adjusts it separately.
+HTML exports contain the filtered scene and threshold metadata; VTP exports contain
+only retained physical triangles and a `threshold_json` field. The GeoTIFF is the
+unchanged source subset. Downloadable metadata distinguishes source provenance,
+threshold settings and display settings.
+
+No-match selections show a message and disable mesh export. Reversed bounds are
+rejected. Disable the threshold to restore the complete terrain. Report summary
+metrics continue to describe the full source DEM, while the UI separately reports
+retained triangle counts and the selected vertex elevation span.

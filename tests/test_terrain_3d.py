@@ -102,3 +102,75 @@ def test_palette_controls_and_descriptions_update():
     next(s for s in app.selectbox if s.label=='Terrain lighting').set_value('Uniform lighting').run(timeout=40)
     assert not app.exception
     assert any('removes directional shading' in c.value for c in app.caption)
+
+
+def small_threshold_mesh():
+    return {'points':np.array([[0,0,0],[1,0,5],[0,1,10],[1,1,15]],float),
+            'triangles':np.array([[0,1,2],[1,3,2]]),
+            'origin_utm_m':[1,2],'horizontal_crs':'EPSG:32643'}
+
+
+@pytest.mark.parametrize('rule,expected', [('All vertices',1),('Any vertex',2),('Elevation interval intersects',2)])
+def test_threshold_whole_cell_rules(rule,expected):
+    source=small_threshold_mesh()
+    filtered=terrain.threshold_mesh(source,0,10,rule)
+    assert len(filtered['triangles'])==expected
+    assert filtered['elevation_origin_m']==0
+    assert source['points'].shape==(4,3)
+    assert filtered['points'].shape[0]<=4
+    if rule=='All vertices':
+        assert (filtered['points'][:,2]<=10).all()
+
+
+def test_threshold_continuous_range_and_inverse():
+    source=small_threshold_mesh()
+    # No vertex lies between 6 and 9, but both cell intervals intersect it.
+    assert len(terrain.threshold_mesh(source,6,9,'Any vertex')['triangles'])==0
+    assert len(terrain.threshold_mesh(source,6,9,'Elevation interval intersects')['triangles'])==2
+    selected=terrain.threshold_mesh(source,0,10,'All vertices')
+    inverted=terrain.threshold_mesh(source,0,10,'All vertices',invert=True)
+    assert len(selected['triangles'])+len(inverted['triangles'])==2
+    assert inverted['points'][:,2].max()==15
+    # Physical datum for exaggeration stays at the original mesh minimum.
+    fig=terrain.figure(inverted,3)
+    np.testing.assert_allclose(fig.data[0].z,inverted['points'][:,2]*3)
+
+
+def test_threshold_matches_vtk_point_data_semantics():
+    pv=pytest.importorskip('pyvista')
+    source=small_threshold_mesh()
+    faces=np.column_stack([np.full(2,3),source['triangles']]).ravel()
+    surface=pv.PolyData(source['points'],faces)
+    surface.point_data['elevation_m']=source['points'][:,2]
+    for rule in terrain.THRESHOLD_RULES:
+        for invert in [False,True]:
+            expected=surface.threshold([6,10],scalars='elevation_m',preference='point',all_scalars=rule=='All vertices',continuous=rule=='Elevation interval intersects',invert=invert)
+            actual=terrain.threshold_mesh(source,6,10,rule,invert)
+            assert len(actual['triangles'])==expected.n_cells
+            assert sorted(actual['points'][:,2])==sorted(expected.points[:,2])
+
+
+def test_threshold_ui_empty_and_reset():
+    app=AppTest.from_file(str(ROOT/'app.py')).run(timeout=40)
+    next(t for t in app.toggle if t.label=='Enable elevation threshold').set_value(True).run(timeout=40)
+    assert not app.exception and not app.error
+    next(t for t in app.toggle if t.label=='Invert elevation threshold').set_value(True).run(timeout=40)
+    assert not app.exception and not app.error
+    assert any('No complete terrain triangles' in i.value for i in app.info)
+    assert next(b for b in app.button if b.label=='Prepare VTK terrain mesh').disabled
+    next(t for t in app.toggle if t.label=='Enable elevation threshold').set_value(False).run(timeout=40)
+    assert not app.exception and not app.error
+    assert not next(b for b in app.button if b.label=='Prepare VTK terrain mesh').disabled
+
+
+def test_filtered_vtp_retains_threshold_metadata_and_original_heights():
+    pv=pytest.importorskip('pyvista')
+    from tempfile import TemporaryDirectory
+    source,_,_=terrain.load_terrain('mawal',reports.load_snapshots()['mawal'])
+    mesh=terrain.threshold_mesh(source,613.5,887.613)
+    assert len(mesh['triangles'])<len(source['triangles'])
+    with TemporaryDirectory() as tmp:
+        path=Path(tmp)/'filtered.vtp';path.write_bytes(terrain.vtk_bytes(mesh));surface=pv.read(path)
+        assert surface.n_cells==len(mesh['triangles'])
+        assert surface['elevation_m'].max()<=887.613
+        assert '887.613' in str(surface.field_data['threshold_json'])
