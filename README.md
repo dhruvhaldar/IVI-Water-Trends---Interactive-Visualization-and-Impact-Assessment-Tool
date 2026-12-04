@@ -198,6 +198,40 @@ Waterbody overlays, temporal 3D scenes and simulations are **later phases and ar
 not implemented**. The old random-sphere demonstration in Chart studio is not
 geographic terrain. See [the phased 3D plan](docs/3d-phases.md).
 
+### How the 3D terrain is made
+
+The terrain is built from **georeferenced elevation data**, not reconstructed
+from the PDF pictures or water-area tables. The supplied CoRE Stack reports
+identify the watersheds and provide elevation summaries for comparison. Their
+saved boundary geometry and the public CoRE Stack DEM service supply the spatial
+inputs used below.
+
+![Terrain pipeline: watershed boundary and WCS elevation data become a validated, clipped, projected triangle mesh, then a thresholded interactive scene or physical VTP export.](docs/diagrams/terrain-pipeline.svg)
+
+[Open the full-size terrain diagram](docs/diagrams/terrain-pipeline.svg) ·
+[Editable Graphviz source](docs/diagrams/terrain-pipeline.dot)
+
+| Step | What happens |
+|---|---|
+| 1. Identify the watershed | Use the saved Khed (`18_108086`) or Mawal (`18_70700`) boundary in longitude/latitude, EPSG:4326. |
+| 2. Obtain the DEM | Request a bounding-box subset from CoRE Stack's WCS layers `dem:pune_khed_dem_raster` or `dem:pune_mawal_dem_raster`, as a 192 × 192 GeoTIFF. Save it with its source URL, retrieval time and SHA-256 hash. The normal viewer loads these saved files locally. |
+| 3. Check and mask | Verify the file hash and watershed UID. Rasterio checks the georeferenced single-band grid and removes missing/nonfinite elevations and pixels whose centres lie outside the watershed, including polygon holes. |
+| 4. Convert coordinates | PyProj converts pixel-centre longitude/latitude to EPSG:32643, UTM zone 43N, so horizontal distances use metres. Subtract a stored origin from east/north coordinates for local X/Y; keep source elevation as Z. |
+| 5. Build the surface | NumPy splits each complete four-corner grid cell into two triangles. Cells with invalid corners are omitted, and unused vertices are removed; gaps are not filled with invented elevations. |
+| 6. Optionally threshold | Select whole triangles by their original elevations using the chosen limits, all/any-vertex or interval rule, and inversion. This changes the mesh selection before display scaling. |
+| 7. Render | Plotly Mesh3d/WebGL displays the selected mesh in Streamlit. Palette, lighting and color limits affect appearance. Optional vertical exaggeration changes displayed relief; hover values and colors continue to use source elevations. |
+| 8. Export | HTML saves the displayed scene. Optional PyVista/VTK export saves the selected mesh with physical, unexaggerated coordinates and `elevation_m`; add the stored UTM origin to local X/Y to recover projected coordinates. GeoTIFF download retains the original bounded raster. |
+
+**Limits:** the requested grid is not proof of native DEM resolution. Boundary
+clipping is approximate at pixel centres, and source vertical datum and survey
+accuracy have not been independently established. Mawal's sampled maximum differs
+from its report summary by about 5.14 m; both values remain visible. Water-area
+records do not supply waterbody geometry, depth or stage, so the app does not
+infer water surfaces, storage volume or flooding from this terrain.
+
+Implementation: [terrain_3d.py](terrain_3d.py). Source checks and phase limits:
+[3D implementation notes](docs/3d-phases.md).
+
 ## Input CSV formats
 
 Water CSV, required columns:

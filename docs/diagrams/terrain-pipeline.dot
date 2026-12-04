@@ -1,0 +1,25 @@
+digraph terrain {
+ graph [rankdir=TB, bgcolor="white", pad="0.3", nodesep="0.4", ranksep="0.35", fontname="DejaVu Sans", fontsize=22, label="From CoRE Stack data to 3D terrain", labelloc=t];
+ node [shape=box, style="rounded,filled", fillcolor="#edf4fa", color="#7793ac", fontcolor="#172f45", fontname="DejaVu Sans", fontsize=16, margin="0.18,0.12"];
+ edge [color="#61778b", arrowsize=0.7];
+ boundary [label="Watershed boundary\nSaved report geometry"];
+ service [label="CoRE Stack DEM\nPublic WCS service"];
+ request [label="Request bounded GeoTIFF\n192 × 192 output grid"];
+ saved [label="Save DEM and provenance\nCheck hash and watershed UID"];
+ mask [label="Rasterio: read elevation\nMask nodata and exterior pixels"];
+ project [label="PyProj: longitude / latitude\nto UTM zone 43N in metres"];
+ mesh [label="NumPy: build triangles\nOnly complete valid cells"];
+ physical [label="Physical terrain mesh\nLocal X/Y and source elevation", fillcolor="#d9eade"];
+ threshold [label="Optional threshold\nSelect whole triangles by elevation"];
+ view [label="Plotly / WebGL\nColor, lighting and display scale"];
+ html [label="Interactive view\nand standalone HTML"];
+ vtk [label="Optional PyVista / VTK\nPhysical VTP mesh"];
+ original [label="Original GeoTIFF\nand source metadata"];
+ boundary -> request;
+ service -> request -> saved -> mask;
+ boundary -> mask;
+ mask -> project -> mesh -> physical -> threshold;
+ threshold -> view -> html;
+ threshold -> vtk;
+ saved -> original;
+}
