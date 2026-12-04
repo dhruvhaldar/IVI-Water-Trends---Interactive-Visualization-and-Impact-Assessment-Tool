@@ -232,6 +232,38 @@ infer water surfaces, storage volume or flooding from this terrain.
 Implementation: [terrain_3d.py](terrain_3d.py). Source checks and phase limits:
 [3D implementation notes](docs/3d-phases.md).
 
+### How GeoTIFF and VTP exports are produced
+
+These are two representations of the terrain, with different export paths:
+
+| Export | How it is produced | What it preserves | Suitable tool |
+|---|---|---|---|
+| `khed-dem.tif` / `mawal-dem.tif` | CoRE Stack's WCS returns a GeoTIFF for the requested bounding box and grid. The app saves those bytes and downloads the same raster; it does not convert the displayed mesh back to TIFF. | Original bounded elevation grid, georeferencing and nodata values. It is not the watershed-clipped or thresholded mesh. | **QGIS** for georeferenced raster inspection and mapping. |
+| `khed-terrain.vtp` / `mawal-terrain.vtp` | The app converts the processed mesh into PyVista `PolyData`, then saves VTK XML PolyData. Each triangle's connectivity is encoded as `[3, vertex_a, vertex_b, vertex_c]`. | Selected physical points and triangles, original `elevation_m`, `origin_utm_m`, `horizontal_crs`, and threshold metadata when active. It excludes display exaggeration, palette and lighting. | **ParaView** for 3D inspection, scalar coloring and further mesh filtering. |
+
+**GeoTIFF in QGIS:** choose **Download DEM subset (GeoTIFF)** in the terrain tab,
+then add the `.tif` as a raster layer in QGIS. Inspect its CRS, nodata and elevation
+values, or choose a single-band pseudocolor style. The file remains a rectangular
+bounding-box subset, so elevations outside the watershed can still be present.
+QGIS supports GeoTIFF as a raster input; see its
+[data-loading documentation](https://docs.qgis.org/4.4/en/docs/user_manual/managing_data_source/opening_data.html).
+
+**VTP in ParaView:** launch the app with `./run-dashboard.sh --with-extras`,
+select the watershed and optional threshold, click **Prepare VTK terrain mesh**,
+then **Download physical terrain VTP**. Open the `.vtp` in ParaView and click
+**Apply**. Choose `elevation_m` for scalar coloring and rescale the color range if
+needed. ParaView's
+[XML PolyData reader](https://www.paraview.org/paraview-docs/v5.13.0/python/paraview.simple.XMLPolyDataReader.html)
+supports `.vtp` files. The file is already a terrain surface, so elevation warping
+is not needed to create its relief.
+
+VTP X/Y values are local metre coordinates. To align the surface with other
+geographic datasets, add `origin_utm_m` to X/Y and interpret them in the stored
+`horizontal_crs` (EPSG:32643). These field-data entries record the reference;
+they do not automatically place the mesh on a GIS map. Z is the original source
+elevation, with vertical datum still unverified. A thresholded VTP contains only
+the retained cells; disable thresholding before export for the full clipped mesh.
+
 ## Input CSV formats
 
 Water CSV, required columns:

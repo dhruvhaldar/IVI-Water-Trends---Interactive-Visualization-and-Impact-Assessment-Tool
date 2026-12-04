@@ -13,8 +13,8 @@ digraph terrain {
  threshold [label="Optional threshold\nSelect whole triangles by elevation"];
  view [label="Plotly / WebGL\nColor, lighting and display scale"];
  html [label="Interactive view\nand standalone HTML"];
- vtk [label="Optional PyVista / VTK\nPhysical VTP mesh"];
- original [label="Original GeoTIFF\nand source metadata"];
+ vtk [label="PyVista PolyData to VTP\nOpen in ParaView"];
+ original [label="Original GeoTIFF bytes\nOpen in QGIS"];
  boundary -> request;
  service -> request -> saved -> mask;
  boundary -> mask;
