@@ -12,9 +12,12 @@ import terrain_3d as terrain
 
 def render_terrain():
     st.subheader('3D watershed terrain')
+    st.caption('Libraries: Plotly/WebGL for the interactive view; Rasterio and PyProj for DEM processing and projection; PyVista/VTK for optional mesh export.')
     st.write('Phase 1 shows the published elevation raster clipped to the watershed boundary. Rotate to inspect the landform, scroll to zoom, and hover to read elevation. Phase 0 source checks and the later-phase plan are documented below.')
     collection=st.session_state.get('core_reports') or reports.load_snapshots()
     block=st.selectbox('Terrain watershed',list(collection),format_func=lambda x:f"{x.title()} — {collection[x]['location']['uid']}")
+    if block is None:
+        return
     st.caption(f"{block.title()}: uses watershed {collection[block]['location']['uid']} and its published block DEM. Terrain is not generated from summary statistics.")
     try:
         mesh,payload,metadata=terrain.load_terrain(block,collection[block])
