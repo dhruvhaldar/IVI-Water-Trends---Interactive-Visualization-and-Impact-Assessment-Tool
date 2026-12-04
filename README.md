@@ -249,6 +249,69 @@ before calculation; water trends and seasonal summaries remain available.
 See [the source inventory and integration notes](docs/core-stack-data.md) for
 report URLs, PDF page references, extraction methods, units and known limitations.
 
+## Terms glossary
+
+### Water and watershed terms
+
+| Term | Meaning in this app |
+|---|---|
+| IVI | Project shorthand inferred from the original title, *Interactive Visualization and Impact Assessment Tool*; no separate formal acronym definition is documented. |
+| CoRE Stack | The source platform for the bundled watershed reports, boundaries and elevation data. The public report adapter and authenticated API client are separate integrations. |
+| Watershed / micro-watershed (MWS) | A drainage area contributing runoff to a common outlet. The app uses the boundary supplied by the source. |
+| UID / location ID | Identifier used to select and group a watershed or location, such as `18_108086`. It is not a village name. |
+| Surface-water extent | Area covered by water in an observation; it does not describe water depth or stored volume. |
+| Hectare (ha) | Area unit: 1 ha = 10,000 square metres. Water-area fields use hectares. |
+| Kharif, Rabi and Zaid | Source seasonal labels broadly associated with monsoon, winter and summer cropping periods. Exact dates depend on the source. |
+| Water-persistence class | A source category describing seasonal persistence of water: Kharif, Kharif-Rabi or Kharif-Rabi-Zaid. These classes overlap and must not be summed as unique water area. |
+| NRM | Natural resource management, including interventions such as farm ponds and check dams. |
+| Pond presence | Supplied binary indicator: `1` means present and `0` means absent. A missing record is not treated as absence. |
+| Precipitation | Water arriving as rainfall or other precipitation, reported here as a depth in millimetres. |
+| Evapotranspiration (ET) | Water transferred to the atmosphere through evaporation and plant transpiration. |
+| Runoff | Water flowing over or through the landscape toward drainage channels; the report expresses this as a depth in millimetres. |
+| Modelled water balance | In these reports, precipitation minus evapotranspiration and runoff. It excludes lateral flows and is not a measured groundwater level. |
+| Hydrology period | Explicit interval attached to a hydrological value, such as `2017_2018` or a fortnight. It is kept distinct from water-area year labels. |
+
+### Analysis terms
+
+| Term | Meaning in this app |
+|---|---|
+| Observation | One water-area record for a location, reported year and season. |
+| Filter | A selection of locations, seasons or years used to restrict the observations being analyzed. |
+| Mean / median | The arithmetic average / middle value of the selected observations. |
+| Standard deviation | Measure of how widely observations vary around their mean; the statistical summaries use the sample standard deviation. |
+| Coefficient of variation (CV) | Sample standard deviation divided by the mean, with no units. The library represents undefined ratios as zero, so also inspect the mean and record count. |
+| Trend slope | Fitted change in water area per year, in ha/year. It requires at least two distinct years and does not explain the cause of change. |
+| Data completeness | Number of distinct observed years divided by the inclusive year range. Full coverage does not guarantee measurement accuracy. |
+| Normalized water extent | Water area divided by watershed area, expressed as a percentage, allowing comparison between differently sized basins. |
+| Baseline / indexed change | A reference period / a series rescaled so its baseline mean is 100. It shows relative change rather than hectares. |
+| Relative change (%) | Difference from a reference value divided by that reference, multiplied by 100. A zero reference makes this undefined. |
+| Percentage point | Difference between two percentages: a change from 10% to 15% is 5 percentage points, or a 50% relative increase. |
+| Intervention comparison | Descriptive comparison of matched pond-present and pond-absent records. A group difference alone does not establish a causal effect. |
+| Missing value / nodata | An unavailable observation or raster value. It is excluded where appropriate rather than assumed to be zero. |
+
+### Terrain, data and export terms
+
+| Term | Meaning in this app |
+|---|---|
+| DEM | Digital elevation model: a grid of terrain elevations used to construct the 3D surface. |
+| Raster / pixel | A grid-based dataset / one grid cell. A finer requested grid does not necessarily provide more source detail. |
+| CRS / projection | Coordinate reference system / conversion to another coordinate system. Terrain coordinates are projected to metres for physical horizontal distances. |
+| Mesh / vertex / triangle | A connected surface / one point on that surface / a three-vertex surface cell. |
+| Boundary clipping | Keeping terrain within the watershed outline. This app approximates it using pixel centres and removes incomplete cells. |
+| Elevation threshold | Filter retaining whole triangles according to original elevation limits. It does not cut triangles along an interpolated contour or simulate flooding. |
+| All vertices / any vertex | Threshold rules requiring every triangle vertex / at least one vertex to satisfy the limits. The latter can retain vertices outside the limits. |
+| Interval intersection | Threshold rule keeping a triangle when its minimum-to-maximum elevation interval overlaps the selected interval. |
+| Invert | Retain cells rejected by the threshold rule and remove cells that rule would retain. |
+| Colormap / color range | Mapping elevations to colors / elevation limits used by that mapping. Changing colors does not filter terrain. |
+| Vertical exaggeration | Display multiplier for terrain relief. At 1×, horizontal and vertical scales preserve physical proportions; source elevation values and VTP exports remain unchanged. |
+| Plotly / PyVista / VTK | Plotly renders the browser terrain; PyVista provides optional VTK mesh export; VTK is the underlying scientific visualization toolkit and format family. |
+| GeoTIFF / VTP | Georeferenced raster file containing the DEM / VTK polygonal surface file containing the physical terrain mesh. |
+| API / API key | Programmatic service interface / credential used by the authenticated client. Public report refreshes do not require that key. |
+| WFS / WCS | Web Feature Service for vector features such as boundaries / Web Coverage Service for gridded data such as the DEM. |
+| CSV / JSON / Parquet | Tabular text / structured records / typed columnar data formats used for inputs or exports. |
+| Snapshot / provenance | A saved source response / its traceable origin, including URLs, retrieval timestamps and hashes. |
+| Session / cache | Current app connection and its retained state / stored responses reused by the session's API client. These do not replace the versioned snapshots. |
+
 ## API and command-line use
 
 The public report adapter is separate from the older authenticated
