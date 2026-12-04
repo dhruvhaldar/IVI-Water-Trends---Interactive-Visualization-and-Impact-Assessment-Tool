@@ -8,3 +8,7 @@ font = "sans serif"
 [server]
 address = "127.0.0.1"
 maxUploadSize = 20
+
+[client]
+# Keep viewer controls, but remove developer actions such as Deploy.
+toolbarMode = "viewer"
