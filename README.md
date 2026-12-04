@@ -263,6 +263,49 @@ These are two representations of the terrain, with different export paths:
 | `khed-dem.tif` / `mawal-dem.tif` | CoRE Stack's WCS returns a GeoTIFF for the requested bounding box and grid. The app saves those bytes and downloads the same raster; it does not convert the displayed mesh back to TIFF. | Original bounded elevation grid, georeferencing and nodata values. It is not the watershed-clipped or thresholded mesh. | **QGIS** for georeferenced raster inspection and mapping. |
 | `khed-terrain.vtp` / `mawal-terrain.vtp` | The app converts the processed mesh into PyVista `PolyData`, then saves VTK XML PolyData. Each triangle's connectivity is encoded as `[3, vertex_a, vertex_b, vertex_c]`. | Selected physical points and triangles, original `elevation_m`, `origin_utm_m`, `horizontal_crs`, and threshold metadata when active. It excludes display exaggeration, palette and lighting. | **ParaView** for 3D inspection, scalar coloring and further mesh filtering. |
 
+#### Saved files versus files generated on demand
+
+The GeoServer Layer Preview lists the same raster layers used here, but its
+**WMS GeoTIFF** preview is a map-rendering request. The app's source acquisition
+used **WCS GetCoverage** to request numerical elevation coverage as GeoTIFF,
+using the exact links above. The terrain was not generated from a preview image.
+
+- **TIFF is an existing input:** `data/core_stack/khed_dem.tif` and
+  `data/core_stack/mawal_dem.tif` were downloaded during data preparation and
+  committed with provenance. Normal app runs read these local files; clicking
+  **Download DEM subset (GeoTIFF)** serves the saved bytes, without a new service
+  request or conversion from the mesh. Thresholds and display settings do not
+  change this download.
+- **VTP is generated on demand:** no prebuilt VTP is used by the terrain viewer.
+  **Prepare VTK terrain mesh** converts the current physical mesh, including any
+  active threshold selection, into a new VTP download. It is not an HTML-to-VTP
+  conversion or a screenshot export.
+- **HTML is generated from the current view:** the app serializes the Plotly
+  scene, bundling Plotly JavaScript, colors, lighting and display exaggeration.
+  This is separate from both the source TIFF and the physical VTP.
+
+#### VTP generation, step by step
+
+1. Read the saved DEM, mask invalid/outside pixels, project the pixel centres to
+   metre coordinates and construct triangles as described above.
+2. Apply any active elevation threshold and remap the retained vertices and
+   triangle indices. Keep original source Z values; do not apply display
+   exaggeration.
+3. Pass the point array (`X`, `Y`, `Z`) and flattened face connectivity
+   (`3, a, b, c` for each triangle) into `pyvista.PolyData(points, faces)`.
+4. Attach `elevation_m` as point data, plus `origin_utm_m` and `horizontal_crs`
+   as field data. When thresholding is active, include `threshold_json` with its
+   limits, rule, inversion and retained/source triangle counts.
+5. Call `surface.save(...)` to write VTK XML PolyData (`.vtp`) in a temporary
+   directory. Read those file bytes into the app, then remove the temporary
+   directory. The bytes are supplied to **Download physical terrain VTP** so
+   the browser can save its own copy. No permanent generated VTP is stored in
+   the repository by this operation.
+
+The implementation is `vtk_bytes()` in [terrain_3d.py](terrain_3d.py), called
+by the terrain tab when preparation is requested. TIFF, VTP and HTML are separate
+downloads; preparing VTP does not create a new TIFF.
+
 **GeoTIFF in QGIS:** choose **Download DEM subset (GeoTIFF)** in the terrain tab,
 then add the `.tif` as a raster layer in QGIS. Inspect its CRS, nodata and elevation
 values, or choose a single-band pseudocolor style. The file remains a rectangular

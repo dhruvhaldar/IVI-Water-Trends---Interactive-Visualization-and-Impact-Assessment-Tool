@@ -21,9 +21,9 @@ digraph workflow {
   scene [label="Interactive terrain"];
   tables [label="CSV / Excel / JSON / Parquet\nSpreadsheet or analysis tools", fillcolor="#d9eade"];
   documents [label="PDF / text / ZIP\nReader or archive tools", fillcolor="#d9eade"];
-  html [label="Interactive HTML\nWeb browser", fillcolor="#d9eade"];
-  tif [label="GeoTIFF raster\nQGIS", fillcolor="#d9eade"];
-  vtp [label="Optional VTP mesh\nParaView", fillcolor="#d9eade"];
+  html [label="Generate current-view HTML\nWeb browser", fillcolor="#d9eade"];
+  tif [label="Saved GeoTIFF raster\nDownload unchanged; QGIS", fillcolor="#d9eade"];
+  vtp [label="Generate VTP on demand\nPhysical mesh; ParaView", fillcolor="#d9eade"];
   start -> source;
   source -> {sample core csv api};
   {sample core csv api} -> validate;
