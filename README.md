@@ -1,14 +1,10 @@
 # IVI Water Trends
 
-The original project title is **Interactive Visualization and Impact Assessment
-Tool**. "IVI" appears to be the project's shorthand for *Interactive Visualization
-and Impact*; the initial README and package metadata provide that expanded title
-but do not document a separate formal acronym definition.
-
-A local Streamlit frontend and Python analysis library for seasonal surface-water
-observations, CoRE Stack watershed reports, and descriptive NRM intervention
-comparisons. The app includes Khed and Mawal report data, comparative findings,
-and a real DEM-based terrain viewer.
+Analyze seasonal surface-water observations, compare CoRE Stack watershed
+reports, and explore 3D terrain for Khed and Mawal. The Streamlit app supports
+CSV uploads, statistical summaries, descriptive comparisons of NRM intervention
+groups, and data and terrain exports. A Python library provides the underlying
+analysis functions.
 
 ## Run the frontend
 
@@ -411,7 +407,6 @@ report URLs, PDF page references, extraction methods, units and known limitation
 
 | Term | Meaning in this app |
 |---|---|
-| IVI | Project shorthand inferred from the original title, *Interactive Visualization and Impact Assessment Tool*; no separate formal acronym definition is documented. |
 | CoRE Stack | The source platform for the bundled watershed reports, boundaries and elevation data. The public report adapter and authenticated API client are separate integrations. |
 | Watershed / micro-watershed (MWS) | A drainage area contributing runoff to a common outlet. The app uses the boundary supplied by the source. |
 | UID / location ID | Identifier used to select and group a watershed or location, such as `18_108086`. It is not a village name. |
