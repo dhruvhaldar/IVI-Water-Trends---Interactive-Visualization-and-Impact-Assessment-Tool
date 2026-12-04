@@ -206,6 +206,28 @@ identify the watersheds and provide elevation summaries for comparison. Their
 saved boundary geometry and the public CoRE Stack DEM service supply the spatial
 inputs used below.
 
+#### Direct terrain source links
+
+These are the additional CoRE Stack datasets used to build the terrain. The DEM
+was downloaded from the public elevation service; it was not extracted from the
+PDF image. The boundary requests select the exact watershed by UID.
+
+| Watershed | Report supplied as context | Elevation grid used | Watershed boundary used |
+|---|---|---|---|
+| Khed (`18_108086`) | [Published report](https://geoserver.core-stack.org/api/v1/generate_mws_report/?state=maharashtra&district=pune&block=khed&uid=18_108086) | [Download DEM GeoTIFF](https://geoserver.core-stack.org:8443/geoserver/dem/ows?service=WCS&version=1.0.0&request=GetCoverage&coverage=dem%3Apune_khed_dem_raster&CRS=EPSG%3A4326&BBOX=73.78557771%2C18.91188463%2C73.83253011%2C18.94913849&WIDTH=192&HEIGHT=192&FORMAT=GeoTIFF) | [Download boundary GeoJSON](https://geoserver.core-stack.org:8443/geoserver/mws_layers/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=mws_layers%3AdeltaG_well_depth_pune_khed&outputFormat=application%2Fjson&CQL_FILTER=uid%3D%2718_108086%27) |
+| Mawal (`18_70700`) | [Published report](https://geoserver.core-stack.org/api/v1/generate_mws_report/?state=maharashtra&district=pune&block=mawal&uid=18_70700) | [Download DEM GeoTIFF](https://geoserver.core-stack.org:8443/geoserver/dem/ows?service=WCS&version=1.0.0&request=GetCoverage&coverage=dem%3Apune_mawal_dem_raster&CRS=EPSG%3A4326&BBOX=73.60232205%2C18.82915044%2C73.64523003%2C18.88203346&WIDTH=192&HEIGHT=192&FORMAT=GeoTIFF) | [Download boundary GeoJSON](https://geoserver.core-stack.org:8443/geoserver/mws_layers/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=mws_layers%3AdeltaG_well_depth_pune_mawal&outputFormat=application%2Fjson&CQL_FILTER=uid%3D%2718_70700%27) |
+
+Service discovery: [DEM WCS capabilities](https://geoserver.core-stack.org:8443/geoserver/dem/ows?service=WCS&version=1.0.0&request=GetCapabilities).
+The DEM layers are `dem:pune_khed_dem_raster` and
+`dem:pune_mawal_dem_raster`. The download links reproduce the bounded 192 × 192
+requests recorded with the saved snapshots; live links require service availability.
+
+For the exact files used locally, see [Khed DEM provenance](data/core_stack/khed_terrain.json),
+[Mawal DEM provenance](data/core_stack/mawal_terrain.json), and the report/boundary
+provenance inside [Khed](data/core_stack/khed.json) and
+[Mawal](data/core_stack/mawal.json). Those records retain retrieval times and hashes
+so a later live response can be distinguished from the original snapshot.
+
 ![Terrain pipeline: watershed boundary and WCS elevation data become a validated, clipped, projected triangle mesh, then a thresholded interactive scene or physical VTP export.](docs/diagrams/terrain-pipeline.svg)
 
 [Open the full-size terrain diagram](docs/diagrams/terrain-pipeline.svg) ·
