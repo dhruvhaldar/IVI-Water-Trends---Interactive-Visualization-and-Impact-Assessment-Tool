@@ -17,6 +17,7 @@ import core_stack_reports as core_reports
 from core_stack_ui import render_reports
 from terrain_3d_ui import render_terrain
 from ui_definitions import explain, result_definitions
+from analysis_summaries import statistical_summary, overview_summary
 
 from ivi_water import DataProcessor, ExportUtils, WaterTrendsVisualizer
 from ivi_water.export_utils import sanitize_dataframe
@@ -273,7 +274,7 @@ with explore:
     b.metric("Observations", f"{len(selected):,}")
     c.metric("Mean observed area", f"{selected.water_area_ha.mean():,.2f} ha")
     d.metric("Years covered", f"{selected.year.min()}–{selected.year.max()}")
-    st.write("")
+    st.text(overview_summary(selected, backend.analysis(selected, "Water trends")))
     seasonal, comparison, intervention = st.tabs(["Seasonal patterns", "Compare locations", "Pond comparison"])
     with seasonal:
         st.subheader("Seasonal water area")
@@ -340,6 +341,7 @@ with analysis_tab:
     if st.button("Calculate", disabled=bool(unavailable)):
         try:
             result = backend.analysis(filtered, calculation)
+            st.text(statistical_summary(result, calculation))
             st.dataframe(result, width="stretch")
             st.markdown("**Result parameter definitions**")
             st.dataframe(pd.DataFrame(result_definitions(result.columns)), hide_index=True, width="stretch")

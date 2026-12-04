@@ -156,6 +156,10 @@ elevations, and the GeoTIFF remains the original bounded DEM. Elevation filterin
 does not calculate flooding. Report classes overlap and must not be added together
 as unique water area.
 
+Overview includes a plain-language summary that follows the active filters.
+After **Calculate**, Analysis describes the observed trends, seasonal means or
+pond-group differences, including insufficient-data and interpretation limits.
+
 ### Comparative findings
 
 In **CoRE Stack reports**, select **Comparative findings** to compare the two
