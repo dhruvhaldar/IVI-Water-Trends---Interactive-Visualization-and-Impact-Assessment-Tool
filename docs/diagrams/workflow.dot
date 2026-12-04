@@ -19,11 +19,19 @@ digraph workflow {
   mesh [label="Clip DEM and\nbuild terrain mesh"];
   threshold [label="Optional elevation\nthreshold and styling"];
   scene [label="Interactive terrain"];
-  export [label="Inspect and export results", fillcolor="#d9eade"];
+  tables [label="CSV / Excel / JSON / Parquet\nSpreadsheet or analysis tools", fillcolor="#d9eade"];
+  documents [label="PDF / text / ZIP\nReader or archive tools", fillcolor="#d9eade"];
+  html [label="Interactive HTML\nWeb browser", fillcolor="#d9eade"];
+  tif [label="GeoTIFF raster\nQGIS", fillcolor="#d9eade"];
+  vtp [label="Optional VTP mesh\nParaView", fillcolor="#d9eade"];
   start -> source;
   source -> {sample core csv api};
   {sample core csv api} -> validate;
-  validate -> filter -> stats -> results -> export;
-  start -> reports -> compare -> findings -> export;
-  start -> terrain -> mesh -> threshold -> scene -> export;
+  validate -> filter -> stats -> results;
+  start -> reports -> compare -> findings;
+  start -> terrain -> mesh -> threshold -> scene;
+  results -> {tables documents html};
+  findings -> tables;
+  scene -> {html vtp};
+  terrain -> tif [label="source DEM", fontname="DejaVu Sans", fontsize=12];
 }

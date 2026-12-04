@@ -118,7 +118,7 @@ The four sidebar sources feed the same water-analysis workflow. The report and
 terrain tabs have separate controls and remain available regardless of the
 selected sidebar source.
 
-![End-to-end workflow: four water sources feed validation, filtering, statistics and exports; independent report and terrain paths produce findings and 3D outputs.](docs/diagrams/workflow.svg)
+![End-to-end workflow: four water sources feed validation, filtering, statistics and exports; independent report and terrain paths produce findings and exports for spreadsheet tools, browsers, QGIS and ParaView.](docs/diagrams/workflow.svg)
 
 [Open the full-size diagram](docs/diagrams/workflow.svg) ·
 [Editable Graphviz source](docs/diagrams/workflow.dot)
