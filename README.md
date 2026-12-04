@@ -316,3 +316,24 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ---
 
 **Built with ❤️ for rural landscape planning and water resource management**
+
+## CoRE Stack reports: Khed and Mawal
+
+The app now includes public report snapshots for Khed (`18_108086`) and Mawal
+(`18_70700`), Pune, Maharashtra. Choose **CoRE Stack reports** in the sidebar to
+analyze 54 source water-area observations (2017-2025). The separate report tab
+provides native water-class labels, annual and fortnightly hydrology, cropping,
+drought weeks, village works, actual watershed boundaries and source provenance.
+No API key is needed for the bundled snapshots or these public report endpoints.
+The older authenticated API controls remain separate.
+
+The original water-persistence classes overlap and are not additive. Missing
+water-body counts, pond IDs and construction dates are not inferred; these
+snapshots do not support causal pond-impact estimates. See
+[the integration notes](docs/core-stack-data.md) for source pages, units,
+compatibility mappings and source-data limitations.
+
+The report tab also adds **Comparative findings**: area-normalized comparisons,
+early-versus-recent period changes, a baseline-index chart, persistence-class
+ratios, and a paired modelled water-balance view. Plain-language paragraphs explain
+the computed findings, the comparison windows and what cannot be inferred.

@@ -13,35 +13,36 @@ import plotly.express as px
 import streamlit as st
 
 import dashboard_backend as backend
+import core_stack_reports as core_reports
+from core_stack_ui import render_reports
 
 from ivi_water import DataProcessor, ExportUtils, WaterTrendsVisualizer
 from ivi_water.export_utils import sanitize_dataframe
 from ivi_water.visualizer import SEASON_COLORS, SEASON_ORDER
 
 ROOT = Path(__file__).resolve().parent
-st.set_page_config(page_title="IVI · Water Trends", page_icon="💧", layout="wide")
+st.set_page_config(page_title="IVI · Water Trends", layout="wide")
 st.markdown("""<style>
 .block-container {max-width:1400px; padding-top:2.2rem;}
 h1,h2,h3 {letter-spacing:-.035em;}
 [data-testid="stMetric"] {background:white; border:1px solid #dce7ec; border-radius:16px; padding:20px;}
 [data-testid="stMetricLabel"] {color:#526d7a;}
 [data-testid="stMetricValue"] {color:#087f8c;}
-.hero {background:#eaf2f4;color:#173340;padding:14px 20px;border:1px solid #dce7ec;border-radius:12px;margin-bottom:18px;}
-.hero h1 {color:#264957;margin:0;font-size:1.35rem;font-weight:600;}
-.hero p {color:#526d7a;margin:4px 0 0;font-size:.9rem;max-width:850px;}
-.eyebrow {font-size:.75rem;letter-spacing:.18em;text-transform:uppercase;color:#587985;}
+.page-header {background:transparent;color:#173340;padding:0 0 14px;border-bottom:1px solid #dce7ec;margin-bottom:18px;}
+.page-header h1 {color:#264957;margin:0;font-size:1.35rem;font-weight:600;}
+.page-header p {color:#526d7a;margin:4px 0 0;font-size:.9rem;max-width:850px;}
+
 [data-baseweb="tab-list"] {gap:16px;}
 </style>""", unsafe_allow_html=True)
-st.markdown('''<div class="hero"><div class="eyebrow">IVI / Landscape insights</div>
-<h1>Every season tells a water story.</h1>
-<p>Explore surface-water patterns, compare locations, and understand the data behind natural resource interventions.</p></div>''', unsafe_allow_html=True)
+st.markdown('''<header class="page-header"><h1>Surface water analysis</h1>
+<p>Seasonal observations, watershed hydrology and intervention comparisons.</p></header>''', unsafe_allow_html=True)
 
 
 def documentation():
-    st.subheader("A guide to your water data")
+    st.subheader("Documentation")
     st.write("This dashboard connects local CSV data to the repository’s Python analysis and Plotly charts. All processing takes place on the machine running the app.")
     with st.expander("1 · Start here", expanded=True):
-        st.markdown("""1. Choose **Sample data** to explore the bundled example without credentials.
+        st.markdown("""1. Choose **Sample data** to inspect the demonstration dataset, or **CoRE Stack reports** for the saved Khed and Mawal observations without credentials.
 2. Choose **Upload CSV** for your own water observations and optional NRM data.
 3. Select locations, seasons and a year range in the sidebar.
 4. Explore the charts, inspect the table, then download the filtered results.
@@ -67,7 +68,10 @@ Uploads are limited to 20 MB each. The app rejects missing values in required fi
 - **Heatmap** uses the same location/year means; blank cells mean no observation.
 - **Pond comparison** averages matched observations by year and pond presence. Missing NRM matches are excluded.
 
-Filters apply to every displayed metric, chart and download. Uneven coverage can affect means: check the data table and observation counts before comparing groups. Perennial water and seasonal water may overlap, so their areas should not be added together. A pond comparison shows association, not a causal intervention effect; rainfall, baseline conditions and other differences can explain changes.""")
+Sidebar filters apply to Overview, Analysis, Chart studio and Data & downloads. The CoRE Stack report tab has its own watershed, dataset and year controls. Uneven coverage can affect means: check the data table and observation counts before comparing groups. Perennial water and seasonal water may overlap, so their areas should not be added together. A pond comparison shows association, not a causal intervention effect; rainfall, baseline conditions and other differences can explain changes.""")
+        st.markdown("""**CoRE Stack comparative analysis:** The report tab compares Khed and Mawal using native water-persistence classes. Persistent-water share = Kharif-Rabi-Zaid area / watershed area × 100. The period comparison uses the first and last three shared reported years in the chosen range; shorter ranges use equal, nonoverlapping windows. Change = (recent mean / baseline mean − 1) × 100. The indexed chart sets each watershed’s baseline mean to 100. The persistence ratio divides the Kharif-Rabi-Zaid extent by Kharif extent; it is not a volume or efficiency measurement.
+
+The annual water-balance comparison uses shared explicit hydrology periods independently of the water-chart year slider. Original year conventions are not assumed to match. Percent changes with a zero baseline are undefined. These calculations describe differences and do not establish why a change occurred.""")
     with st.expander("4 · Python modules and functions"):
         st.write("The full feature map below lists every public class operation and its app destination. DataProcessor handles loading, matching, trends and summaries. WaterTrendsVisualizer builds charts and the illustrative 3D scene. ExportUtils produces tables and reports. CoREStackClient handles authenticated API requests and caching.")
         st.write("The dashboard_backend module connects these library calls to the UI and returns generated files from temporary directories. The overview adds separate season lines and location comparison lines, while Chart studio exposes the original visualizations.")
@@ -109,18 +113,22 @@ def validate_water(df):
 
 
 with st.sidebar:
-    st.title("💧 IVI Water Trends")
-    st.caption("Your local water-data workspace")
-    source = st.radio("Data source", ["Sample data", "Upload CSV", "Fetched API data"])
+    st.title("IVI Water Trends")
+    st.caption("Surface water and watershed assessment")
+    source = st.radio("Data source", ["Sample data", "CoRE Stack reports", "Upload CSV", "Fetched API data"])
     water_upload = nrm_upload = None
     if source == "Upload CSV":
         water_upload = st.file_uploader("Water observations", type="csv")
         nrm_upload = st.file_uploader("NRM interventions (optional)", type="csv")
     elif source == "Sample data":
         st.caption("Bundled example · 2 locations · 2020–2022")
+    elif source == "CoRE Stack reports":
+        st.caption("Khed and Mawal · Published report data · 2017–2025")
     st.divider()
 
-explore, analysis_tab, studio, data_tab, api_tab, docs = st.tabs(["Overview", "Analysis", "Chart studio", "Data & downloads", "Live API", "Documentation"])
+explore, analysis_tab, studio, report_tab, data_tab, api_tab, docs = st.tabs(["Overview", "Analysis", "Chart studio", "CoRE Stack reports", "Data & downloads", "Live API", "Documentation"])
+with report_tab:
+    render_reports()
 with docs:
     documentation()
 
@@ -185,7 +193,9 @@ try:
         with explore:
             st.info("Upload a water CSV in the sidebar to begin. See Documentation for the format.")
         st.stop()
-    if source == "Fetched API data":
+    if source == "CoRE Stack reports":
+        water = validate_water(core_reports.water_dataframe(st.session_state.core_reports))
+    elif source == "Fetched API data":
         if "live_water" not in st.session_state:
             with explore:
                 st.info("Fetch observations in the Live API tab, then select this source.")
@@ -221,12 +231,12 @@ except (ValueError, TypeError, pd.errors.ParserError, UnicodeError) as exc:
     st.stop()
 
 with st.sidebar:
-    st.subheader("Refine your view")
+    st.subheader("Data filters")
     locations = st.multiselect("Locations", sorted(water.location_id.unique()), default=sorted(water.location_id.unique()))
     seasons = st.multiselect("Seasons", [s for s in SEASON_ORDER if s in water.season.unique()], default=[s for s in SEASON_ORDER if s in water.season.unique()])
     years = sorted(water.year.unique())
     year_range = st.select_slider("Year range", options=years, value=(years[0], years[-1])) if len(years) > 1 else (years[0], years[0])
-    st.caption("All charts and downloads follow these filters.")
+    st.caption("Filters apply to Overview, Analysis, Chart studio and Data & downloads. The report tab has separate controls.")
 
 selected = water[water.location_id.isin(locations) & water.season.isin(seasons) & water.year.between(*year_range)]
 if selected.empty:
@@ -248,7 +258,9 @@ def chart(fig, key):
 
 
 with explore:
-    st.caption("DEMONSTRATION DATA" if source == "Sample data" else "YOUR OBSERVATIONS")
+    st.caption({"Sample data":"Sample dataset", "CoRE Stack reports":"Published CoRE Stack report data", "Upload CSV":"Uploaded observations", "Fetched API data":"API observations"}[source])
+    if source == "CoRE Stack reports":
+        st.info("Report classes are preserved in source_class. For library compatibility only: monsoon = Kharif, winter = Kharif-Rabi, summer = Kharif-Rabi-Zaid. These are overlapping persistence classes, not additive seasonal areas. Use the report tab for original labels and hydrology periods. No water-body counts or pond interventions are inferred.")
     a,b,c,d = st.columns(4)
     a.metric("Locations", f"{selected.location_id.nunique():,}")
     b.metric("Observations", f"{len(selected):,}")
@@ -257,14 +269,14 @@ with explore:
     st.write("")
     seasonal, comparison, intervention = st.tabs(["Seasonal patterns", "Compare locations", "Pond comparison"])
     with seasonal:
-        st.subheader("Water through the seasons")
+        st.subheader("Seasonal water area")
         st.caption("Mean observed area across selected locations. Seasons are shown separately because their areas may overlap.")
         seasonal_data = selected.groupby(["year", "season"], observed=True).water_area_ha.mean().reset_index()
         chart(px.line(seasonal_data, x="year", y="water_area_ha", color="season", markers=True,
                       color_discrete_map=SEASON_COLORS, category_orders={"season":SEASON_ORDER},
                       labels={"water_area_ha":"Mean water area (ha)", "year":"Year", "season":"Season"}), "seasonal")
     with comparison:
-        st.subheader("A closer look at each location")
+        st.subheader("Water area by location")
         annual = selected.groupby(["location_id", "year"], observed=True).water_area_ha.mean().reset_index()
         chart(px.line(annual, x="year", y="water_area_ha", color="location_id", markers=True,
                       labels={"water_area_ha":"Mean water area (ha)", "year":"Year", "location_id":"Location"}), "locations")
@@ -283,71 +295,76 @@ with explore:
             st.dataframe(matched.groupby("pond_presence").agg(observations=("water_area_ha","size"), locations=("location_id","nunique"), mean_area_ha=("water_area_ha","mean")), width="stretch")
 
 with data_tab:
-    st.subheader("The observations behind the charts")
+    st.subheader("Filtered observations")
     st.caption("Filtered water records, with NRM fields where matched. Preview and downloads use the same selection.")
     st.dataframe(filtered, hide_index=True, width="stretch")
     safe = sanitize_dataframe(filtered)
     c1,c2,c3 = st.columns(3)
-    c1.download_button("↓ Filtered CSV", safe.to_csv(index=False).encode("utf-8"), "water-trends.csv", "text/csv", width="stretch")
+    c1.download_button("Filtered CSV", safe.to_csv(index=False).encode("utf-8"), "water-trends.csv", "text/csv", width="stretch")
     excel = BytesIO()
     safe.to_excel(excel, index=False, engine="openpyxl")
-    c2.download_button("↓ Excel workbook", excel.getvalue(), "water-trends.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
+    c2.download_button("Excel workbook", excel.getvalue(), "water-trends.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
     if c3.button("Prepare PDF summary", width="stretch"):
         try:
             with TemporaryDirectory() as tmp:
                 path = ExportUtils(output_dir=tmp).generate_summary_report(filtered, filename="water-summary")
-                st.download_button("↓ Download PDF summary", Path(path).read_bytes(), "water-summary.pdf", "application/pdf")
+                st.download_button("Download PDF summary", Path(path).read_bytes(), "water-summary.pdf", "application/pdf")
         except Exception as exc:
             st.error(f"Could not generate the summary: {exc}")
     st.divider()
-    st.subheader("Take a chart with you")
+    st.subheader("Chart export")
     choice = st.selectbox("Chart to download", list(figures))
-    st.download_button("↓ Interactive chart (HTML)", figures[choice].to_html(include_plotlyjs=True).encode("utf-8"), f"{choice}.html", "text/html")
+    st.download_button("Interactive chart (HTML)", figures[choice].to_html(include_plotlyjs=True).encode("utf-8"), f"{choice}.html", "text/html")
     with st.expander("Download CSV templates"):
         for name in ("sample_water_data.csv", "sample_nrm_data.csv"):
             st.download_button(name, (ROOT / "data/sample" / name).read_bytes(), name, "text/csv")
 
 with analysis_tab:
-    st.subheader("Analysis workbench")
+    st.subheader("Statistical analysis")
     st.caption("Library calculations use the current filters. Trends need multiple years per location/season; missing slopes indicate insufficient data.")
     calculation = st.selectbox("Calculation", ["Water trends", "Seasonal summary", "Intervention statistics"])
     if st.button("Calculate"):
         try:
             result = backend.analysis(filtered, calculation)
             st.dataframe(result, width="stretch")
-            st.download_button("↓ Analysis CSV", sanitize_dataframe(result).to_csv(index=False).encode(), "analysis.csv", "text/csv")
+            st.download_button("Analysis CSV", sanitize_dataframe(result).to_csv(index=False).encode(), "analysis.csv", "text/csv")
         except Exception as exc:
             st.error(f"Cannot calculate this selection: {exc}")
 
 with studio:
-    st.subheader("Library chart studio")
+    st.subheader("Additional visualizations")
     kind = st.selectbox("Visualization", ["Seasonal stacked area", "Water body distribution", "Seasonal box plot", "Impact scatter", "Multi-location dashboard", "Illustrative 3D"])
-    impact_col = st.selectbox("Impact metric", [c for c in filtered.select_dtypes(include="number").columns if c not in ["year", "pond_presence"]])
+    impact_metrics = [c for c in filtered.select_dtypes(include="number").columns if c not in ["year", "pond_presence"]]
+    impact_col = st.selectbox("Impact metric", impact_metrics, index=impact_metrics.index("crop_yield_ton_per_ha") if "crop_yield_ton_per_ha" in impact_metrics else 0)
     location_3d = st.selectbox("3D location", sorted(selected.location_id.unique()))
     if kind == "Seasonal stacked area":
         st.info("This is the original library chart. Seasonal areas may overlap; stacking does not represent unique water-covered land.")
     if kind == "Illustrative 3D":
         st.info("The existing library draws spheres at random positions, sized by water area. This is an illustrative scene, not terrain or a geographic reconstruction. Elevation responses are available in Live API but the renderer does not currently use them.")
         st.caption("Optional dependencies: requirements-frontend-extras.txt. The output is a standalone interactive HTML scene.")
-    if st.button("Create visualization"):
+    required_chart_columns = {"Water body distribution":{"water_body_count"}, "Multi-location dashboard":{"water_body_count"}, "Impact scatter":{"pond_presence", impact_col}}
+    missing_chart_columns = required_chart_columns.get(kind, set()) - set(filtered.columns)
+    if missing_chart_columns:
+        st.info("This visualization needs fields not provided by the selected dataset: " + ", ".join(sorted(missing_chart_columns)) + ". Counts and intervention fields are not inferred from the reports.")
+    if st.button("Create visualization", disabled=bool(missing_chart_columns)):
         try:
             if kind == "Illustrative 3D":
                 content = backend.illustrative_3d(selected, location_3d)
                 import streamlit.components.v1 as components
                 components.html(content.decode(), height=550, scrolling=True)
-                st.download_button("↓ 3D scene HTML", content, "illustrative-3d.html", "text/html")
+                st.download_button("3D scene HTML", content, "illustrative-3d.html", "text/html")
             else:
                 fig = backend.library_chart(filtered.copy(), kind, impact_col)
                 st.plotly_chart(fig, width="stretch")
                 st.session_state.studio_figure = fig
                 st.session_state.studio_signature = view_signature
-                st.download_button("↓ Studio chart HTML", fig.to_html(include_plotlyjs=True).encode(), "studio-chart.html", "text/html")
+                st.download_button("Studio chart HTML", fig.to_html(include_plotlyjs=True).encode(), "studio-chart.html", "text/html")
         except Exception as exc:
             st.error(f"Cannot create this visualization: {exc}")
 
 with data_tab:
     st.divider()
-    st.subheader("Library export center")
+    st.subheader("Additional exports")
     operation = st.selectbox("Export operation", ["Data table", "Processed data", "PDF summary", "Short summary", "Detailed report ZIP", "Chart file", "Chart bundle ZIP"])
     if operation in ["Data table", "Processed data"]:
         formats = ["csv", "excel", "parquet"] + (["json"] if operation == "Data table" else [])
@@ -365,7 +382,7 @@ with data_tab:
         try:
             chosen = list(figures.values()) if operation == "Chart bundle ZIP" else [export_figs[export_chart]]
             name, content = backend.export_file(filtered, operation, export_format, chosen)
-            st.download_button("↓ Download prepared export", content, name)
+            st.download_button("Download prepared export", content, name)
         except Exception as exc:
             st.error(f"Export failed: {exc}")
 

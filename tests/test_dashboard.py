@@ -23,9 +23,9 @@ def test_dashboard_sample_filters_and_pdf():
     assert [m.value for m in app.metric][:2] == ['2', '18']
     next(b for b in app.button if b.label == "Prepare PDF summary").click().run(timeout=30)
     assert not app.exception and not app.error
-    app.multiselect[0].set_value(['V001']).run()
+    next(s for s in app.multiselect if s.label == "Locations").set_value(['V001']).run()
     assert [m.value for m in app.metric][:2] == ['1', '9']
-    app.multiselect[0].set_value([]).run()
+    next(s for s in app.multiselect if s.label == "Locations").set_value([]).run()
     assert not app.exception
     assert 'No observations match' in app.info[0].value
 

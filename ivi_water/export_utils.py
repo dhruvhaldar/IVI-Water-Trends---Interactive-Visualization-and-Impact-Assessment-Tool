@@ -595,7 +595,7 @@ class ExportUtils:
             f'onclick=\'if(this.dataset.active) return; this.dataset.active = "1"; '
             f"navigator.clipboard.writeText(this.dataset.col); "
             f'const origHTML = this.innerHTML; const origTitle = this.title; const origAria = this.getAttribute("aria-label"); '
-            f'this.removeAttribute("title"); this.removeAttribute("aria-label"); this.innerHTML = `<span aria-hidden="true">✅</span> Copied!`; '
+            f'this.removeAttribute("title"); this.removeAttribute("aria-label"); this.innerHTML = `Copied!`; '
             f'setTimeout(() => {{ this.innerHTML = origHTML; this.setAttribute("title", origTitle); this.setAttribute("aria-label", origAria); delete this.dataset.active; }}, 1500);\' '
             f'>{html.escape(str(col))}</button></li>'
             for col in df.columns
@@ -623,7 +623,7 @@ class ExportUtils:
             <meta name="theme-color" content="#226699" media="(prefers-color-scheme: light)">
             <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
             <title>Water Trends Summary Report</title>
-            <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌊</text></svg>">
+            <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text x=%225%22 y=%2270%22 font-size=%2245%22>IVI</text></svg>">
             <style>
                 body {{ font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; margin: 40px; color: #333; background-color: #fff; line-height: 1.6; }}
                 h1 {{ color: #2c3e50; text-align: center; margin: 0; }}
@@ -712,8 +712,8 @@ class ExportUtils:
                     <div class="header-wrapper">
                         <h1 id="report-title" tabindex="-1">Water Trends Summary Report</h1>
                         <div class="button-group" role="group" aria-label="Report Actions">
-                            <button onclick='if(this.dataset.active) return; this.dataset.active = "1"; const table = document.querySelector(".summary-table"); navigator.clipboard.writeText(table.innerText); const originalHTML = this.innerHTML; const originalTitle = this.title; const origAria = this.getAttribute("aria-label"); this.removeAttribute("title"); this.removeAttribute("aria-label"); this.innerHTML = `&lt;span aria-hidden="true"&gt;✅&lt;/span&gt; Copied!`; setTimeout(() =&gt; {{ this.innerHTML = originalHTML; this.setAttribute("title", originalTitle); if(origAria) this.setAttribute("aria-label", origAria); delete this.dataset.active; }}, 2000);' class="copy-button" aria-live="polite" aria-label="Copy Table Data" title="Copy Table Data"><span aria-hidden="true">📋</span> Copy Data</button>
-                            <button onClick="window.print()" class="print-button" aria-keyshortcuts="Control+p Meta+p" title="Print Report (Keyboard: Ctrl+P / Cmd+P)"><span aria-hidden="true">🖨️</span> Print Report</button>
+                            <button onclick='if(this.dataset.active) return; this.dataset.active = "1"; const table = document.querySelector(".summary-table"); navigator.clipboard.writeText(table.innerText); const originalHTML = this.innerHTML; const originalTitle = this.title; const origAria = this.getAttribute("aria-label"); this.removeAttribute("title"); this.removeAttribute("aria-label"); this.innerHTML = `Copied!`; setTimeout(() =&gt; {{ this.innerHTML = originalHTML; this.setAttribute("title", originalTitle); if(origAria) this.setAttribute("aria-label", origAria); delete this.dataset.active; }}, 2000);' class="copy-button" aria-live="polite" aria-label="Copy Table Data" title="Copy Table Data">Copy Data</button>
+                            <button onClick="window.print()" class="print-button" aria-keyshortcuts="Control+p Meta+p" title="Print Report (Keyboard: Ctrl+P / Cmd+P)">Print Report</button>
                         </div>
                     </div>
                     <p class="summary">Generated on: <time datetime="{datetime.now().isoformat()}">{datetime.now().strftime('%d %b %Y, %I:%M %p')}</time></p>
@@ -814,26 +814,26 @@ class ExportUtils:
             f"{df['location_id'].nunique():,}" if "location_id" in df.columns else "N/A"
         )
 
-        summary_text = f"""📊 *Water Trends Summary Report*
-🗓️ Generated: {datetime.now().strftime('%d %b %Y, %I:%M %p')}
+        summary_text = f"""*Water Trends Summary Report*
+Generated: {datetime.now().strftime('%d %b %Y, %I:%M %p')}
 
-🔍 *Key Insights:*
+*Summary findings:*
 {insights}
 
-📈 *Quick Stats:*
+*Statistics:*
 • Total Locations: {total_locations}
 • Year Range: {df['year'].min()}-{df['year'].max() if 'year' in df.columns else 'N/A'}
 • Total Records: {len(df):,}
 
-💧 *Water Data:*
+*Water Data:*
 • Avg Water Area: {water_area_avg}
 • Max Water Area: {water_area_max}
 
-🏗️ *Intervention Impact:*
+*Pond-presence comparison:*
 • Locations with Ponds: {ponds_with}
 • Locations without Ponds: {ponds_without}
 
-📱 *For detailed analysis, check the full report.*"""
+*For detailed analysis, check the full report.*"""
 
         with open(filepath, "w", encoding="utf-8") as f:
             f.write(summary_text)
@@ -851,22 +851,23 @@ class ExportUtils:
             if len(yearly_avg) > 1:
                 trend_slope = np.polyfit(yearly_avg.index, yearly_avg.values, 1)[0]
                 if trend_slope > 0.5:
-                    insights.append("📈 Water area showing strong increasing trend")
+                    insights.append("Mean water area has a positive fitted slope (>0.5 ha/year)")
                 elif trend_slope < -0.5:
-                    insights.append("📉 Water area showing declining trend")
+                    insights.append("Mean water area has a negative fitted slope (<-0.5 ha/year)")
                 else:
-                    insights.append("➡️ Water area relatively stable")
+                    insights.append("Mean water area fitted slope is between -0.5 and 0.5 ha/year")
 
         # Seasonal patterns
         if "season" in df.columns and "water_area_ha" in df.columns:
-            seasonal_avg = df.groupby("season", observed=True)["water_area_ha"].mean()
+            season_field = "source_class" if "source_class" in df.columns else "season"
+            seasonal_avg = df.groupby(season_field, observed=True)["water_area_ha"].mean()
             max_season = seasonal_avg.idxmax()
             min_season = seasonal_avg.idxmin()
             insights.append(
-                f"🌊 {max_season.capitalize()} season has highest water area"
+                f"{max_season} has the highest mean observed water area"
             )
             insights.append(
-                f"🏜️ {min_season.capitalize()} season has lowest water area"
+                f"{min_season} has the lowest mean observed water area"
             )
 
         # Intervention impact
@@ -879,27 +880,29 @@ class ExportUtils:
             without_pond = pond_means.get(0, 0.0)
 
             if with_pond > without_pond * 1.2:
-                insights.append("💪 Pond locations show 20%+ higher water area")
+                insights.append("Pond locations show 20%+ higher water area")
             elif with_pond < without_pond * 0.8:
-                insights.append("⚠️ Pond locations show lower water area")
+                insights.append("Pond locations show lower water area")
             else:
-                insights.append("⚖️ Similar water levels across pond presence")
+                insights.append("Similar water levels across pond presence")
 
         # Data quality
-        if "data_quality" in df.columns:
+        if "data_quality" in df.columns and df["data_quality"].isin(["good", "fair", "poor"]).all():
             good_quality = (df["data_quality"] == "good").sum()
             quality_pct = (good_quality / len(df)) * 100
             if quality_pct > 90:
-                insights.append("✅ High data quality (>90%)")
+                insights.append("More than 90% of records are labeled good quality")
             elif quality_pct > 70:
-                insights.append("⚠️ Moderate data quality (70-90%)")
+                insights.append("More than 70% of records are labeled good quality")
             else:
-                insights.append("❌ Low data quality (<70%)")
+                insights.append("Fewer than 70% of records are labeled good quality")
+        elif "data_quality" in df.columns:
+            insights.append("Source data quality is not independently classified")
 
         return (
             "\n".join(insights)
             if insights
-            else "⚠️ No significant insights detected. Try expanding your date range or ensuring the input data includes required columns like 'water_area_ha'."
+            else "No significant insights detected. Try expanding your date range or ensuring the input data includes required columns like 'water_area_ha'."
         )
 
     def generate_detailed_report(
@@ -1038,7 +1041,7 @@ For questions or support, contact: IVI Water Trends Team"""
                         # Add title and viewport for accessibility and mobile responsiveness
                         html_content = html_content.replace(
                             "<head>",
-                            f'<head>\n    <meta name="description" content="Interactive visualization of water trends.">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <meta name="color-scheme" content="light dark">\n    <meta name="theme-color" content="#226699" media="(prefers-color-scheme: light)">\n    <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">\n    <title>{title_text}</title>\n    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌊</text></svg>">\n    <style>.plotly-graph-div:focus-visible {{ outline: 3px solid #ff7f0e; outline-offset: 2px; border-radius: 4px; }}\n    @media (prefers-color-scheme: dark) {{ body {{ background-color: #121212; color: #e0e0e0; }} }}\n    @media (prefers-reduced-motion: reduce) {{ html {{ scroll-behavior: auto !important; }} * {{ transition: none !important; transform: none !important; }} }}</style>',
+                            f'<head>\n    <meta name="description" content="Interactive visualization of water trends.">\n    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n    <meta name="color-scheme" content="light dark">\n    <meta name="theme-color" content="#226699" media="(prefers-color-scheme: light)">\n    <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">\n    <title>{title_text}</title>\n    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text x=%225%22 y=%2270%22 font-size=%2245%22>IVI</text></svg>">\n    <style>.plotly-graph-div:focus-visible {{ outline: 3px solid #ff7f0e; outline-offset: 2px; border-radius: 4px; }}\n    @media (prefers-color-scheme: dark) {{ body {{ background-color: #121212; color: #e0e0e0; }} }}\n    @media (prefers-reduced-motion: reduce) {{ html {{ scroll-behavior: auto !important; }} * {{ transition: none !important; transform: none !important; }} }}</style>',
                         )
 
                         html_content = html_content.replace(

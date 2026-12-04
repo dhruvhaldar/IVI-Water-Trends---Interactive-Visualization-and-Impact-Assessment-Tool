@@ -72,3 +72,6 @@ Thumbs.db
 # Cache
 .cache/
 .pytest_cache/
+
+# Curated public CoRE Stack report snapshots with provenance.
+!data/core_stack/*.json
