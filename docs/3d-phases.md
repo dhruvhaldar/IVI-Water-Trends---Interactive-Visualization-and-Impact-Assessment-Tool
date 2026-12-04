@@ -110,3 +110,17 @@ missing instead of the library's zero placeholder. Seasonal-summary completeness
 uses distinct years divided by the inclusive year count (`max - min + 1`), so full
 coverage is 1 rather than values above 1. Undefined CV ratios retain the library's
 0 convention, which the parameter definitions state explicitly.
+
+### Terrain display controls
+
+The elevation view defaults to a blue-yellow-red map instead of the original
+Earth palette. Viridis, Cividis and the original palette are selectable. The
+blue-yellow-red map is a contrast alternative, not a claim to reproduce a named
+ParaView transfer-function preset. Palette changes do not add DEM resolution.
+
+Relief shading uses directional lighting to emphasize landform; uniform lighting
+shows the scalar colors directly. Optional elevation color limits let users focus
+contrast within a smaller physical range. Values outside the limits saturate at
+the end colors; hover values and the mesh remain unchanged. The full source range
+is the default. The HTML download uses the displayed palette, limits, lighting
+and vertical scale. VTK export retains physical geometry and original elevation.

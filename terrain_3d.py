@@ -17,6 +17,18 @@ import core_stack_reports as reports
 
 WCS_ENDPOINT = 'https://geoserver.core-stack.org:8443/geoserver/dem/ows'
 GRID_SIZE = 192
+PALETTES = {
+    'Blue–yellow–red': 'RdYlBu_r',
+    'Viridis': 'Viridis',
+    'Cividis': 'Cividis',
+    'Earth (original)': 'Earth',
+}
+PALETTE_DESCRIPTIONS = {
+    'Blue–yellow–red':'Low elevations are blue, middle elevations pale yellow, and high elevations red within the selected elevation range.',
+    'Viridis':'Dark purple through green to yellow as elevation increases. A sequential palette with a consistent lightness progression.',
+    'Cividis':'Dark blue through gray to yellow as elevation increases. A sequential option designed to remain readable with common color-vision deficiencies.',
+    'Earth (original)':'The previous brown–cream–teal palette, retained for comparison with earlier views.',
+}
 
 
 def geometry_points(geometry):
@@ -102,16 +114,30 @@ def load_terrain(block, report):
     return read_mesh(payload,report['boundary']['geometry']),payload,meta
 
 
-def figure(mesh, exaggeration=1.0):
+def figure(mesh, exaggeration=1.0, palette='Blue–yellow–red', color_range=None, shading='Relief shading'):
     if not 1<=exaggeration<=5:
         raise ValueError('Vertical scale must be between 1 and 5.')
+    if palette not in PALETTES:
+        raise ValueError('Choose a supported terrain color map.')
+    if shading not in ['Relief shading','Uniform lighting']:
+        raise ValueError('Choose a supported lighting mode.')
     points,faces = mesh['points'],mesh['triangles']
+    lower,upper = color_range if color_range is not None else (float(points[:,2].min()),float(points[:,2].max()))
+    if not np.isfinite([lower,upper]).all() or lower>upper:
+        raise ValueError('Color range must have finite, ordered elevation limits.')
+    if color_range is not None and lower==upper:
+        raise ValueError('Custom color limits must differ.')
+    # A constant-elevation DEM still needs a nonzero display range.
+    if lower==upper:
+        lower,upper=lower-0.5,upper+0.5
+    lighting = dict(ambient=.45,diffuse=.8,specular=.05,roughness=.9) if shading=='Relief shading' else dict(ambient=1,diffuse=0,specular=0)
     z0 = float(points[:,2].min())
     fig=go.Figure(go.Mesh3d(x=points[:,0],y=points[:,1],z=z0+(points[:,2]-z0)*exaggeration,
             i=faces[:,0],j=faces[:,1],k=faces[:,2],intensity=points[:,2],customdata=points[:,2],
-            colorscale='Earth',colorbar=dict(title='Elevation (m)'),flatshading=False,
+            colorscale=PALETTES[palette],cmin=lower,cmax=upper,cauto=False,
+            colorbar=dict(title='Elevation (m)',tickformat=',.0f'),flatshading=False,
             hovertemplate='East: %{x:,.0f} m<br>North: %{y:,.0f} m<br>Source elevation: %{customdata:,.1f} m<extra></extra>',
-            lighting=dict(ambient=.65,diffuse=.7),name='Source DEM'))
+            lighting=lighting,lightposition=dict(x=-10000,y=10000,z=20000),name='Source DEM'))
     fig.update_layout(height=580,margin=dict(l=0,r=0,t=25,b=0),scene=dict(aspectmode='data',
         xaxis_title='Local east (m)',yaxis_title='Local north (m)',
         zaxis_title='Elevation (m)' if exaggeration==1 else f'Display elevation ({exaggeration:g}× vertical)',

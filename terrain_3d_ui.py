@@ -2,6 +2,7 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import json
+import inspect
 
 import pandas as pd
 import streamlit as st
@@ -26,8 +27,22 @@ def render_terrain():
         return
     scale=st.slider('Vertical exaggeration',1.0,5.0,1.0,0.5)
     st.caption('1× preserves physical horizontal and vertical proportions. Higher values magnify relief for viewing; elevation colors, hover values and VTK exports retain the original metres.')
-    st.plotly_chart(terrain.figure(mesh,scale),width='stretch',key='real-terrain')
+    palette=st.selectbox('Elevation color map',list(terrain.PALETTES),key='terrain_palette')
+    st.caption(terrain.PALETTE_DESCRIPTIONS[palette])
+    shading=st.selectbox('Terrain lighting',['Relief shading','Uniform lighting'],key='terrain_lighting')
+    st.caption('Relief shading adds directional light to make ridges and valleys easier to distinguish. Uniform lighting shows only the elevation color map, without directional shadows.' if shading=='Relief shading' else 'Uniform lighting removes directional shading so the surface colors match the elevation scale directly.')
     minimum,maximum=float(mesh['points'][:,2].min()),float(mesh['points'][:,2].max())
+    color_range=None
+    if maximum>minimum and st.checkbox('Adjust elevation color range',key='terrain_custom_range'):
+        color_range=st.slider('Elevation color limits (m)',minimum,maximum,(minimum,maximum))
+        st.caption('Narrow the range to distinguish small elevation differences. Values outside the limits use the end colors; original elevations, geometry and exports to VTK are unchanged.')
+        if color_range[0]==color_range[1]:
+            st.info('Choose two different elevation limits.')
+            color_range=None
+    displayed=terrain.figure(mesh,scale,palette,color_range,shading)
+    # Older supported Streamlit versions do not expose the alt keyword.
+    accessible={'alt':f'{block.title()} watershed terrain colored by source elevation, from {minimum:.1f} to {maximum:.1f} metres. Colors and lighting affect display only.'} if 'alt' in inspect.signature(st.plotly_chart).parameters else {}
+    st.plotly_chart(displayed,width='stretch',key='real-terrain',**accessible)
     a,b,c=st.columns(3)
     a.metric('Sampled minimum elevation',f'{minimum:,.1f} m')
     b.metric('Sampled maximum elevation',f'{maximum:,.1f} m')
@@ -35,7 +50,7 @@ def render_terrain():
     spacing=metadata['mesh_spacing_m']
     st.caption(f"Mesh spacing is approximately {spacing[0]:.0f} m east-west × {spacing[1]:.0f} m north-south on the requested grid. Pixel-center clipping approximates the boundary and removes incomplete or nodata cells; a denser request would not create new source detail.")
     st.write('This phase includes terrain only. Surface-water areas in the reports do not specify waterbody locations, depths or water levels, so no water surfaces, flood extents or simulated flows are placed on the mesh.')
-    st.download_button('Download interactive terrain HTML',terrain.figure(mesh,scale).to_html(include_plotlyjs=True).encode(),f'{block}-terrain.html','text/html')
+    st.download_button('Download interactive terrain HTML',displayed.to_html(include_plotlyjs=True).encode(),f'{block}-terrain.html','text/html')
     st.download_button('Download DEM subset (GeoTIFF)',payload,f'{block}-dem.tif','image/tiff')
     st.download_button('Download terrain source metadata',json.dumps(metadata,indent=2),f'{block}-terrain-source.json','application/json')
     if st.button('Prepare VTK terrain mesh'):

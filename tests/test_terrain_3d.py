@@ -78,3 +78,27 @@ def test_terrain_ui_for_both_watersheds():
     assert not app.exception and not app.error
     assert next(m for m in app.metric if m.label=='Sampled maximum elevation').value=='1,140.6 m'
     assert any('differs from the report' in i.value for i in app.info)
+
+
+def test_color_maps_and_lighting_change_only_display():
+    mesh,_,_=terrain.load_terrain('mawal',reports.load_snapshots()['mawal'])
+    original=terrain.figure(mesh).data[0]
+    assert original.cmin==pytest.approx(613.5)
+    assert original.cmax==pytest.approx(1140.6400146484375)
+    for palette in terrain.PALETTES:
+        changed=terrain.figure(mesh,palette=palette,shading='Uniform lighting',color_range=(650,900)).data[0]
+        for field in ['x','y','z','i','j','k','intensity','customdata']:
+            np.testing.assert_array_equal(getattr(changed,field),getattr(original,field))
+        assert changed.cmin==650 and changed.cmax==900
+        assert changed.lighting.ambient==1 and changed.lighting.diffuse==0
+    assert terrain.figure(mesh,palette='Earth (original)').data[0].colorscale!=original.colorscale
+
+
+def test_palette_controls_and_descriptions_update():
+    app=AppTest.from_file(str(ROOT/'app.py')).run(timeout=40)
+    next(s for s in app.selectbox if s.label=='Elevation color map').set_value('Cividis').run(timeout=40)
+    assert not app.exception and not app.error
+    assert terrain.PALETTE_DESCRIPTIONS['Cividis'] in [c.value for c in app.caption]
+    next(s for s in app.selectbox if s.label=='Terrain lighting').set_value('Uniform lighting').run(timeout=40)
+    assert not app.exception
+    assert any('removes directional shading' in c.value for c in app.caption)
