@@ -337,3 +337,17 @@ The report tab also adds **Comparative findings**: area-normalized comparisons,
 early-versus-recent period changes, a baseline-index chart, persistence-class
 ratios, and a paired modelled water-balance view. Plain-language paragraphs explain
 the computed findings, the comparison windows and what cannot be inferred.
+
+## 3D terrain (Phase 0 and Phase 1)
+
+The **3D terrain** tab displays actual CoRE Stack DEM snapshots clipped to Khed
+or Mawal, with physical metre-based axes, elevation hover, rotation/zoom and
+explicit vertical exaggeration. HTML and GeoTIFF downloads work with the normal
+frontend installation. VTK mesh export uses the existing optional PyVista extras.
+This is distinct from the old random-sphere demonstration. No water surface or
+simulation is inferred from the report's area totals.
+
+See [the phased implementation and source checks](docs/3d-phases.md). Only
+Phases 0 and 1 are implemented; later overlays and modelling remain unimplemented.
+Dropdowns include selection-specific explanations, and statistical results include
+parameter definitions. Missing NRM fields are explained before calculation.

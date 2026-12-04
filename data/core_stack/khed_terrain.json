@@ -1,0 +1,20 @@
+{
+  "block": "khed",
+  "uid": "18_108086",
+  "source_url": "https://geoserver.core-stack.org:8443/geoserver/dem/ows?service=WCS&version=1.0.0&request=GetCoverage&coverage=dem%3Apune_khed_dem_raster&CRS=EPSG%3A4326&BBOX=73.78557771%2C18.91188463%2C73.83253011%2C18.94913849&WIDTH=192&HEIGHT=192&FORMAT=GeoTIFF",
+  "retrieved_at": "2026-12-04T03:48:31.536483+00:00",
+  "sha256": "aa9ac3e5d5ab66bf5a34061df45407dbe8a1ac637ac465fda7a7e552eae05124",
+  "coverage": "dem:pune_khed_dem_raster",
+  "request_grid": [
+    192,
+    192
+  ],
+  "horizontal_crs": "EPSG:32643",
+  "elevation_units": "m (source report legend)",
+  "vertical_datum": "Not independently established",
+  "resampling": "Server output grid; native resolution not increased by requesting this grid.",
+  "mesh_spacing_m": [
+    25.753290892927907,
+    21.47257523040753
+  ]
+}

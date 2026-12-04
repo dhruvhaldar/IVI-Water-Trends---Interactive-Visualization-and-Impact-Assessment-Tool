@@ -1,0 +1,20 @@
+{
+  "block": "mawal",
+  "uid": "18_70700",
+  "source_url": "https://geoserver.core-stack.org:8443/geoserver/dem/ows?service=WCS&version=1.0.0&request=GetCoverage&coverage=dem%3Apune_mawal_dem_raster&CRS=EPSG%3A4326&BBOX=73.60232205%2C18.82915044%2C73.64523003%2C18.88203346&WIDTH=192&HEIGHT=192&FORMAT=GeoTIFF",
+  "retrieved_at": "2026-12-04T03:48:31.793002+00:00",
+  "sha256": "33faa2d69e1aeb37a080ce4f0fd511103deb5b9fc82b5aeea6a28c8b667cac35",
+  "coverage": "dem:pune_mawal_dem_raster",
+  "request_grid": [
+    192,
+    192
+  ],
+  "horizontal_crs": "EPSG:32643",
+  "elevation_units": "m (source report legend)",
+  "vertical_datum": "Not independently established",
+  "resampling": "Server output grid; native resolution not increased by requesting this grid.",
+  "mesh_spacing_m": [
+    23.546773185022175,
+    30.482516710064374
+  ]
+}

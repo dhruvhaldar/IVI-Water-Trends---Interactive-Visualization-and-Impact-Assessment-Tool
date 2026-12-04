@@ -12,6 +12,7 @@ import streamlit as st
 
 import core_stack_reports as reports
 from core_stack_analysis import render_findings
+from ui_definitions import explain
 from ivi_water.export_utils import sanitize_dataframe
 
 
@@ -30,6 +31,7 @@ def render_reports():
             st.error(f'Refresh failed; existing snapshots retained. {exc}')
     collection = st.session_state.core_reports
     group = st.selectbox('Report dataset', ['Comparative findings','Surface water','Annual hydrology','Fortnightly hydrology','Cropping','Drought','Village works','Watershed boundary','Summary and provenance'])
+    explain('Report dataset',group)
     if group == 'Comparative findings':
         c1,c2 = st.columns(2)
         for column, (name, snapshot) in zip([c1,c2], collection.items()):
@@ -39,6 +41,7 @@ def render_reports():
         render_findings(collection)
         return
     block = st.selectbox('Report watershed', list(collection), format_func=lambda x: f"{x.title()} — {collection[x]['location']['uid']}")
+    explain('Report watershed',collection[block]['location']['uid'])
     report = collection[block]
     p = report['provenance']
     retrieved = datetime.fromisoformat(p['retrieved_at']).astimezone(ZoneInfo('Asia/Kolkata')).strftime('%d %b %Y, %H:%M IST')

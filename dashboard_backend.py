@@ -74,15 +74,29 @@ def load_csv(payload, nrm=False):
         return raw
 
 
+def calculation_unavailable(df, name):
+    if name not in ['Water trends','Seasonal summary','Intervention statistics']:
+        return 'Choose a supported calculation.'
+    if name == 'Intervention statistics':
+        if 'pond_presence' not in df.columns:
+            return 'Intervention statistics require an NRM dataset with pond_presence (1 = present, 0 = absent) matched by location and year. The CoRE Stack reports do not supply this field. Choose Water trends or Seasonal summary, or upload water and NRM CSV files.'
+        if not df.pond_presence.isin([0,1]).any():
+            return 'No valid pond_presence records match this selection. Supply matching location/year NRM data or choose another calculation.'
+    return None
+
+
 def analysis(df, name):
+    reason = calculation_unavailable(df,name)
+    if reason:
+        raise ValueError(reason)
     processor = DataProcessor()
     if name == 'Water trends':
-        return processor.calculate_water_trends(df)
+        result = processor.calculate_water_trends(df)
+        result.loc[result.trend_quality.isin(['insufficient_data','constant_year']), 'trend_slope_ha_per_year'] = float('nan')
+        return result
     if name == 'Seasonal summary':
         return processor.create_seasonal_summary(df)
-    matched = df.dropna(subset=['pond_presence'])
-    if matched.empty:
-        raise ValueError('No matching NRM observations are available.')
+    matched = df[df.pond_presence.isin([0,1])]
     return processor.aggregate_by_intervention(matched)
 
 

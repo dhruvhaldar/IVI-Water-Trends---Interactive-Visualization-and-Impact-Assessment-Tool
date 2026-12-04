@@ -15,6 +15,8 @@ import streamlit as st
 import dashboard_backend as backend
 import core_stack_reports as core_reports
 from core_stack_ui import render_reports
+from terrain_3d_ui import render_terrain
+from ui_definitions import explain, result_definitions
 
 from ivi_water import DataProcessor, ExportUtils, WaterTrendsVisualizer
 from ivi_water.export_utils import sanitize_dataframe
@@ -116,6 +118,7 @@ with st.sidebar:
     st.title("IVI Water Trends")
     st.caption("Surface water and watershed assessment")
     source = st.radio("Data source", ["Sample data", "CoRE Stack reports", "Upload CSV", "Fetched API data"])
+    explain("Data source", source)
     water_upload = nrm_upload = None
     if source == "Upload CSV":
         water_upload = st.file_uploader("Water observations", type="csv")
@@ -126,9 +129,11 @@ with st.sidebar:
         st.caption("Khed and Mawal · Published report data · 2017–2025")
     st.divider()
 
-explore, analysis_tab, studio, report_tab, data_tab, api_tab, docs = st.tabs(["Overview", "Analysis", "Chart studio", "CoRE Stack reports", "Data & downloads", "Live API", "Documentation"])
+explore, analysis_tab, studio, report_tab, terrain_tab, data_tab, api_tab, docs = st.tabs(["Overview", "Analysis", "Chart studio", "CoRE Stack reports", "3D terrain", "Data & downloads", "Live API", "Documentation"])
 with report_tab:
     render_reports()
+with terrain_tab:
+    render_terrain()
 with docs:
     documentation()
 
@@ -148,11 +153,13 @@ with api_tab:
     client = st.session_state.get("api_client")
     if client:
         action = st.selectbox("API operation", ["Spatial units", "Fetch observations", "Trends summary", "Elevation", "Cache information", "Clear cache"])
+        explain("API operation", action)
         ids = st.text_input("Location IDs (comma-separated)", "V001,V002")
         c1, c2 = st.columns(2)
         api_start = c1.number_input("API start year", 1900, 2100, 2020)
         api_end = c2.number_input("API end year", 1900, 2100, 2022)
         unit = st.selectbox("Spatial unit type", ["village", "micro-watershed", "tehsil"])
+        explain("Spatial unit type", unit)
         state = st.text_input("State filter (optional)")
         if st.button("Run API operation"):
             try:
@@ -314,6 +321,7 @@ with data_tab:
     st.divider()
     st.subheader("Chart export")
     choice = st.selectbox("Chart to download", list(figures))
+    explain("Chart to download", choice)
     st.download_button("Interactive chart (HTML)", figures[choice].to_html(include_plotlyjs=True).encode("utf-8"), f"{choice}.html", "text/html")
     with st.expander("Download CSV templates"):
         for name in ("sample_water_data.csv", "sample_nrm_data.csv"):
@@ -321,12 +329,20 @@ with data_tab:
 
 with analysis_tab:
     st.subheader("Statistical analysis")
-    st.caption("Library calculations use the current filters. Trends need multiple years per location/season; missing slopes indicate insufficient data.")
+    st.caption("Calculations use the current filters. A trend slope requires at least two distinct years per location and season. Blank slopes indicate that a trend could not be estimated.")
     calculation = st.selectbox("Calculation", ["Water trends", "Seasonal summary", "Intervention statistics"])
-    if st.button("Calculate"):
+    explain("Calculation", calculation)
+    unavailable = backend.calculation_unavailable(filtered, calculation)
+    if unavailable:
+        st.info(unavailable)
+    elif calculation == "Intervention statistics" and filtered.pond_presence.dropna().nunique() < 2:
+        st.info("Only one pond-presence group is available. Group statistics can be shown, but a with/without comparison cannot be calculated.")
+    if st.button("Calculate", disabled=bool(unavailable)):
         try:
             result = backend.analysis(filtered, calculation)
             st.dataframe(result, width="stretch")
+            st.markdown("**Result parameter definitions**")
+            st.dataframe(pd.DataFrame(result_definitions(result.columns)), hide_index=True, width="stretch")
             st.download_button("Analysis CSV", sanitize_dataframe(result).to_csv(index=False).encode(), "analysis.csv", "text/csv")
         except Exception as exc:
             st.error(f"Cannot calculate this selection: {exc}")
@@ -334,9 +350,12 @@ with analysis_tab:
 with studio:
     st.subheader("Additional visualizations")
     kind = st.selectbox("Visualization", ["Seasonal stacked area", "Water body distribution", "Seasonal box plot", "Impact scatter", "Multi-location dashboard", "Illustrative 3D"])
+    explain("Visualization", kind)
     impact_metrics = [c for c in filtered.select_dtypes(include="number").columns if c not in ["year", "pond_presence"]]
     impact_col = st.selectbox("Impact metric", impact_metrics, index=impact_metrics.index("crop_yield_ton_per_ha") if "crop_yield_ton_per_ha" in impact_metrics else 0)
+    explain("Impact metric", impact_col)
     location_3d = st.selectbox("3D location", sorted(selected.location_id.unique()))
+    explain("3D location", location_3d)
     if kind == "Seasonal stacked area":
         st.info("This is the original library chart. Seasonal areas may overlap; stacking does not represent unique water-covered land.")
     if kind == "Illustrative 3D":
@@ -366,6 +385,7 @@ with data_tab:
     st.divider()
     st.subheader("Additional exports")
     operation = st.selectbox("Export operation", ["Data table", "Processed data", "PDF summary", "Short summary", "Detailed report ZIP", "Chart file", "Chart bundle ZIP"])
+    explain("Export operation", operation)
     if operation in ["Data table", "Processed data"]:
         formats = ["csv", "excel", "parquet"] + (["json"] if operation == "Data table" else [])
     elif operation in ["Chart file", "Chart bundle ZIP"]:
@@ -373,10 +393,12 @@ with data_tab:
     else:
         formats = ["automatic"]
     export_format = st.selectbox("Export format", formats)
+    explain("Export format", export_format)
     export_figs = dict(figures)
     if "studio_figure" in st.session_state and st.session_state.get("studio_signature") == view_signature:
         export_figs["Current studio chart"] = st.session_state.studio_figure
     export_chart = st.selectbox("Chart for single-file export", list(export_figs))
+    explain("Chart for single-file export", export_chart)
     st.caption("Static PNG/SVG/PDF charts require Kaleido and a Chrome/Chromium installation. HTML requires no extra renderer. ZIP reports include their linked files; extract before opening the index.")
     if st.button("Prepare library export"):
         try:

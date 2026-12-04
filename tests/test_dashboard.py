@@ -34,7 +34,7 @@ def test_documentation_available_without_upload():
     app = AppTest.from_file(str(ROOT / 'app.py')).run(timeout=30)
     app.radio[0].set_value('Upload CSV').run()
     assert not app.exception
-    assert len(app.expander) == 5
+    assert {e.label for e in app.expander} >= {"1 · Start here", "2 · CSV format and validation", "3 · What the numbers and charts mean", "4 · Python modules and functions", "5 · Running and exporting"}
     assert 'Upload a water CSV' in app.info[0].value
 
 

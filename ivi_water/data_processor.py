@@ -1878,7 +1878,7 @@ class DataProcessor:
             with np.errstate(divide="ignore", invalid="ignore"):
                 completeness = (
                     seasonal_summary["year_nunique"].values
-                    / seasonal_summary["year_span"].values
+                    / (seasonal_summary["year_span"].values + 1)
                 )
                 completeness[~np.isfinite(completeness)] = 0.0
                 seasonal_summary["data_completeness"] = completeness
