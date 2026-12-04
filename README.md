@@ -25,6 +25,72 @@ A Python-based system for analyzing seasonal surface water trends and assessing 
 - **Getting Started**: Complete demonstration script
 - **Documentation**: Comprehensive setup and usage guides
 
+## Local browser dashboard (recommended)
+
+Run from the repository folder:
+
+```bash
+./run-dashboard.sh
+```
+
+Open http://localhost:8501. The launcher creates `.venv` and installs
+`requirements-frontend.txt`; the first run needs an internet connection.
+It uses `uv` when available, otherwise Python 3 with `venv` and `pip`.
+Python 3.10–3.13 is recommended. Stop with Ctrl+C.
+
+The dashboard includes:
+
+- An automatic offline sample-data view, with no API key needed.
+- Water CSV upload and optional NRM CSV upload (20 MB per file).
+- Location, season and year filters; interactive seasonal and location charts,
+  a heatmap, and a descriptive pond-presence comparison.
+- Filtered CSV/Excel, interactive chart HTML, and PDF summary downloads.
+- Analysis and Chart studio tabs covering the original library calculations and charts.
+- A library export center for all table formats, short summaries, report bundles and static chart exports.
+- A Documentation tab explaining data formats, calculations, charts and a complete public-method feature map.
+
+For a manual installation:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-frontend.txt
+.venv/bin/python -m streamlit run app.py
+```
+
+The Live API tab supports a session-specific CoRE Stack client for spatial units,
+observations, trend summaries, elevation and cache controls. Real service compatibility
+requires credentials and endpoint verification. Sample figures are demonstration
+data, and intervention comparisons do not establish causation. NRM uploads must
+have unique location/year keys. All charts and downloads follow the active filters.
+
+### Optional rendering features
+
+For the original 3D renderer and static chart exports:
+
+```bash
+./run-dashboard.sh --with-extras
+```
+
+This installs PyVista/VTK/Trame and Kaleido in the project virtual environment.
+Static chart export also needs an installed Chrome or Chromium browser. The
+existing 3D method creates spheres at random positions; it is an illustrative
+view, not real terrain. The backend returns the scene as interactive HTML.
+
+All 28 public class methods across the four main library classes are mapped to
+app actions in `dashboard_backend.FEATURES`. Private helpers and convenience
+aliases are not counted as independent features. API calls require credentials;
+renderer availability is distinct from feature wiring. Coverage is checked in
+the backend tests so newly added public methods cannot silently go unmapped.
+
+### Earlier frontend found during branch review
+
+`origin/dev` already contains a basic Streamlit `app.py` (branch tip `4762408`,
+"feat: add demo mode"). The current dashboard follows that Python/Streamlit
+approach on `main`, adds CSV upload, filtering, documentation and exports, and
+keeps the current analysis/security library. No old branch was merged.
+A fetch and inventory of all 312 remote-tracking refs found no other application
+frontend files; several branches contain a generated `debug_chart.html`.
+
 ## 🚀 Quick Start
 
 ### 1. Installation
