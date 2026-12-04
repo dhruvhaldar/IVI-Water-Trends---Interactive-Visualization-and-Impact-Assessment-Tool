@@ -118,35 +118,10 @@ The four sidebar sources feed the same water-analysis workflow. The report and
 terrain tabs have separate controls and remain available regardless of the
 selected sidebar source.
 
-```mermaid
-flowchart TD
-    Start([Open app]) --> Source{Water data source}
-    Source --> Sample[Sample data]
-    Source --> Core[CoRE reports]
-    Source --> Upload[Upload CSV]
-    Source --> API[Live API fetch]
-    Core --> Adapt[Map water classes]
-    Sample --> Validate[Validate inputs]
-    Adapt --> Validate
-    Upload --> Validate
-    API --> Validate
-    Validate --> Filters[Filter observations]
-    Filters --> Compute[Calculate statistics]
-    Compute --> Results[Tables and charts]
-    Results --> Export[Export results]
+![End-to-end workflow: four water sources feed validation, filtering, statistics and exports; independent report and terrain paths produce findings and 3D outputs.](docs/diagrams/workflow.svg)
 
-    Start --> Reports[Report explorer]
-    Reports --> Compare[Compare watersheds]
-    Compare --> Findings[Findings and charts]
-    Findings --> Export
-
-    Start --> Terrain[3D terrain]
-    Terrain --> Mesh[Clip and build mesh]
-    Mesh --> Threshold[Optional threshold]
-    Threshold --> Scene[View terrain]
-    Scene --> Export
-    Export --> End([Finish])
-```
+[Open the full-size diagram](docs/diagrams/workflow.svg) ·
+[Editable Graphviz source](docs/diagrams/workflow.dot)
 
 #### Inputs, processing and outputs
 

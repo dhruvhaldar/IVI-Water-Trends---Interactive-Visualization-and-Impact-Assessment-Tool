@@ -1,0 +1,29 @@
+digraph workflow {
+  graph [rankdir=TB, bgcolor="#ffffff", pad="0.3", nodesep="0.3", ranksep="0.4", fontname="DejaVu Sans", label="IVI Water Trends: inputs to outputs", labelloc=t, fontsize=22];
+  node [shape=box, style="rounded,filled", fillcolor="#edf4fa", color="#7793ac", fontcolor="#172f45", fontname="DejaVu Sans", fontsize=16, margin="0.18,0.12"];
+  edge [color="#61778b", arrowsize=0.7];
+  start [label="Open app", fillcolor="#d9eade"];
+  source [label="Choose water source"];
+  sample [label="Sample data"];
+  core [label="CoRE reports"];
+  csv [label="Upload CSV"];
+  api [label="Fetch API data"];
+  validate [label="Map and validate inputs"];
+  filter [label="Filter locations,\nseasons and years"];
+  stats [label="Calculate statistics\nand optional NRM comparisons"];
+  results [label="Metrics, tables\nand charts"];
+  reports [label="Report explorer"];
+  compare [label="Compare watersheds\nand time windows"];
+  findings [label="Findings, charts\nand source tables"];
+  terrain [label="3D terrain"];
+  mesh [label="Clip DEM and\nbuild terrain mesh"];
+  threshold [label="Optional elevation\nthreshold and styling"];
+  scene [label="Interactive terrain"];
+  export [label="Inspect and export results", fillcolor="#d9eade"];
+  start -> source;
+  source -> {sample core csv api};
+  {sample core csv api} -> validate;
+  validate -> filter -> stats -> results -> export;
+  start -> reports -> compare -> findings -> export;
+  start -> terrain -> mesh -> threshold -> scene -> export;
+}
