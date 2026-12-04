@@ -120,39 +120,49 @@ selected sidebar source.
 
 ```mermaid
 flowchart TD
-    Start([Start: run-dashboard.sh and open localhost:8501]) --> Source{Choose sidebar data source}
-
-    Source --> Sample["Sample data<br/>Inputs: bundled water and NRM CSVs"]
-    Source --> Core["CoRE Stack reports<br/>Inputs: saved Khed and Mawal reports<br/>Optional public refresh: state, district, block, UID"]
-    Source --> Upload["Upload CSV<br/>Inputs: water observations CSV<br/>Optional NRM intervention CSV"]
-    Source --> API["Fetched API data<br/>Live API inputs: base URL, API key,<br/>location IDs, start and end years"]
-    API --> Fetch["Connect and run Fetch observations<br/>Keep returned observations in this session<br/>Select Fetched API data in sidebar"]
-    Core --> Adapt["Extract native water-area classes<br/>Map to library seasons; retain source labels"]
-    Sample --> Validate
-    Upload --> Validate
-    Fetch --> Validate
+    Start([Open app]) --> Source{Water data source}
+    Source --> Sample[Sample data]
+    Source --> Core[CoRE reports]
+    Source --> Upload[Upload CSV]
+    Source --> API[Live API fetch]
+    Core --> Adapt[Map water classes]
+    Sample --> Validate[Validate inputs]
     Adapt --> Validate
-    Validate{"Validate required columns, values,<br/>seasons and unique observation keys"}
-    Validate -->|Invalid or missing input| Fix["Show explanation<br/>Correct CSV or fetch observations"]
-    Fix --> Source
-    Validate -->|Valid| Filters["Inputs: locations, seasons, year range<br/>Apply filters to water observations"]
-    Filters --> Compute["Choose calculation and chart parameters<br/>Calculate trends and seasonal statistics<br/>Match optional NRM by location and year"]
-    Compute --> Results["Outputs: metrics, tables and charts<br/>Intervention comparisons require pond data<br/>Trend slopes require multiple years"]
-    Results --> Downloads["Outputs: filtered data, statistical PDF,<br/>chart HTML and other supported exports"]
+    Upload --> Validate
+    API --> Validate
+    Validate --> Filters[Filter observations]
+    Filters --> Compute[Calculate statistics]
+    Compute --> Results[Tables and charts]
+    Results --> Export[Export results]
 
-    Start --> Reports["CoRE Stack reports tab - independent controls<br/>Inputs: watershed, report section, comparison years"]
-    Core -.-> Reports
-    Reports --> ReportProcess["Read report tables and boundaries<br/>Normalize water extent by watershed area<br/>Compare early and recent windows<br/>Align labelled hydrology periods"]
-    ReportProcess --> ReportOut["Outputs: plain-language findings,<br/>comparison charts, calculation tables,<br/>report data and source downloads"]
+    Start --> Reports[Report explorer]
+    Reports --> Compare[Compare watersheds]
+    Compare --> Findings[Findings and charts]
+    Findings --> Export
 
-    Start --> Terrain["3D terrain tab - independent controls<br/>Inputs: Khed or Mawal saved DEM and boundary,<br/>vertical scale, palette, lighting, color limits,<br/>optional elevation thresholds and cell rule"]
-    Terrain --> TerrainProcess["Mask DEM to watershed and remove nodata<br/>Project coordinates to metres; build triangles<br/>Optionally filter cells by source elevation<br/>Apply display colors and vertical scale"]
-    TerrainProcess --> TerrainOut["Outputs: interactive 3D terrain, HTML scene,<br/>original GeoTIFF, metadata,<br/>optional physical VTP mesh"]
-
-    Downloads --> End([Inspect findings and export results])
-    ReportOut --> End
-    TerrainOut --> End
+    Start --> Terrain[3D terrain]
+    Terrain --> Mesh[Clip and build mesh]
+    Mesh --> Threshold[Optional threshold]
+    Threshold --> Scene[View terrain]
+    Scene --> Export
+    Export --> End([Finish])
 ```
+
+#### Inputs, processing and outputs
+
+| Path | Input parameters | Processing | Outputs |
+|---|---|---|---|
+| Sample data | Bundled water and NRM CSVs | Load and validate demonstration records | Water observations and intervention data for analysis |
+| CoRE reports | Saved Khed and Mawal reports; public refresh uses state, district, block and UID | Extract water-area classes; map library seasons and retain source labels | Published water observations for analysis |
+| Upload CSV | Water CSV; optional NRM CSV | Validate columns, values, seasons and unique keys | Your observations and optional intervention data for analysis |
+| Live API fetch | API base URL, key, location IDs, start and end years | Connect, fetch observations and retain them in the session; select **Fetched API data** | Returned water observations for analysis |
+| Shared analysis | Locations, seasons, year range, calculation and chart options | Filter records; calculate trends and seasonal statistics; match optional NRM by location and year | Metrics, tables, charts, filtered data, statistical PDF and chart exports |
+| Report explorer | Watershed, report section and comparison years | Normalize water extent by basin area; compare early/recent windows; align hydrology periods | Plain-language findings, charts, calculation tables and source downloads |
+| 3D terrain | Watershed DEM and boundary; vertical scale, palette, lighting, color limits; optional threshold limits, rule and inversion | Remove nodata, clip to boundary, project to metres, build triangles, optionally filter cells and style view | Interactive terrain, HTML, original GeoTIFF, metadata and optional physical VTP mesh |
+
+Invalid or missing inputs produce an explanation before analysis. Trend slopes
+require multiple years; intervention comparisons require pond-presence data.
+
 
 **CSV parameters:** water data require `location_id`, `year`, `season` and
 `water_area_ha`; optional NRM data require `location_id`, `year` and
