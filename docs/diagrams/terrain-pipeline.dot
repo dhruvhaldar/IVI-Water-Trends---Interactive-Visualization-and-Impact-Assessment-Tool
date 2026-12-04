@@ -7,6 +7,7 @@ digraph terrain {
  request [label="Request bounded GeoTIFF\n192 × 192 output grid"];
  saved [label="Saved TIFF in repository\nRead locally; verify hash / UID"];
  mask [label="Rasterio: read elevation\nMask nodata and exterior pixels"];
+ samples [label="Mesh point source: DEM pixels\nCentre coordinates + band elevation"];
  project [label="PyProj: longitude / latitude\nto UTM zone 43N in metres"];
  mesh [label="NumPy: build triangles\nOnly complete valid cells"];
  physical [label="Physical terrain mesh\nLocal X/Y and source elevation", fillcolor="#d9eade"];
@@ -20,7 +21,7 @@ digraph terrain {
  boundary -> request;
  service -> request -> saved -> mask;
  boundary -> mask;
- mask -> project -> mesh -> physical -> threshold;
+ mask -> samples -> project -> mesh -> physical -> threshold;
  threshold -> view -> html;
  threshold -> vtk -> vtpfile -> download;
  saved -> original;

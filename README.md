@@ -286,6 +286,27 @@ using the exact links above. The terrain was not generated from a preview image.
 
 #### VTP generation, step by step
 
+**Source of the mesh points:** the numerical elevation band in the saved
+[Khed DEM](data/core_stack/khed_dem.tif) or
+[Mawal DEM](data/core_stack/mawal_dem.tif), originally downloaded from the CoRE
+Stack WCS links above. Each retained mesh point corresponds to a valid DEM
+**pixel centre**; it is not extracted from the PDF, a rendered map image or a
+water-area table. The boundary only determines which pixels are retained.
+
+| Point component | Source and conversion |
+|---|---|
+| X | Pixel-centre longitude/latitude from the GeoTIFF's affine georeferencing, projected to UTM easting in metres, minus the stored easting origin. |
+| Y | The same pixel centre projected to UTM northing in metres, minus the stored northing origin. |
+| Z | The numerical elevation at that pixel in the GeoTIFF's first band, retained in source metres without display exaggeration. |
+
+Rasterio reads the elevation values and georeferencing; PyProj converts the
+horizontal coordinates; NumPy assembles the point array and triangle connections.
+Only vertices used by complete valid cells remain. Thresholding can remove more
+vertices/cells, but does not invent new point positions or interpolate new heights.
+The server's requested output grid may itself be resampled; these are DEM grid
+samples, not independently surveyed points. `read_mesh()` builds these points,
+and `vtk_bytes()` writes them to VTP.
+
 1. Read the saved DEM, mask invalid/outside pixels, project the pixel centres to
    metre coordinates and construct triangles as described above.
 2. Apply any active elevation threshold and remap the retained vertices and
